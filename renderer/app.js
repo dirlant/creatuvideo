@@ -15,7 +15,6 @@ function ir(v) {
   if (v === "dianchi" || v === "diegao") { BL = v; actualizarContador(); }
   $("#barra-estado").classList.toggle("oculto", v !== "dianchi" && v !== "diegao" && !(gen && !gen.fin));   // el conteo de videos queda fijo al pie, solo en Dianchi y Diegao
   if (v === "ajustes") comprobarEntorno();
-  if (v === "personalizados") pzListar();
   if (v === "cortar") ctListar();
   if (v === "claude") { actualizarCuenta(); setTimeout(() => $("#txt-claude").focus(), 50); }
 }
@@ -820,13 +819,7 @@ const SECCIONES = {
   "precios-videos": ["preciosVideos"],
   "precios-imagenes": ["preciosImagenes"],
   "precios-resultados": ["preciosResultado"],
-  "infografias-resultados": ["infografiasResultado"],
   "animtexto-resultados": ["animtextoResultado"],
-  "subtitulado-resultados": ["subtituladoResultado"],
-  "personalizados-sin": ["personalizadosSinEdicion"],
-  "personalizados-ref": ["personalizadosReferencias"],
-  "personalizados-exp": ["personalizadosExportados"],
-  "personalizados-tmp": ["personalizadosTemporales"],
   claude: ["claudeVideos", "claudeImagenes", "claudeSalida"],
   cortar: ["cortarEntrada", "cortarResultado"],
 };
@@ -930,49 +923,6 @@ const ESTILOS = [
 ];
 const IF_DEMO = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 110"><rect width="90" height="110" fill="#fff"/><circle cx="45" cy="26" r="13" fill="#d61480"/><rect x="42" y="19" width="6" height="14" rx="2" fill="#fff"/><rect x="18" y="50" width="54" height="8" rx="3" fill="#2a2a3a"/><rect x="12" y="68" width="66" height="5" rx="2" fill="#aaa"/><rect x="12" y="79" width="66" height="5" rx="2" fill="#aaa"/><rect x="24" y="90" width="42" height="5" rx="2" fill="#aaa"/></svg>');
 const IF0 = { imagen: "", estilos: [], titulo: "", subtitulo: "", duracion: 0, idioma: "", voz: "", formato: "reels" };
-let ifMini = "", ifMiniRuta = "", ifConstruido = false;
-function ifp() { const p = ajustes.presets.infografias || (ajustes.presets.infografias = {}); for (const k of Object.keys(IF0)) if (p[k] === undefined) p[k] = Array.isArray(IF0[k]) ? [] : IF0[k]; return p; }
-function pintarInfografias() {
-  if (!ajustes || !$("#if-est-v")) return;
-  const p = ifp(), v = $("#v-infografias");
-  if (p.imagenB64 && ifMiniRuta !== p.imagen) { ifMiniRuta = p.imagen; ifMini = p.imagenB64; }
-  if (!p.imagen) { ifMini = ""; ifMiniRuta = ""; }
-  v.style.setProperty("--img", 'url("' + IF_DEMO + '")');                     // las vistas previas son genericas: no usan la imagen del usuario
-  $("#if-miniatura").style.backgroundImage = ifMini ? 'url("' + ifMini + '")' : "none"; $("#if-miniatura").classList.toggle("demo", !ifMini);
-  $("#if-nombre").textContent = p.imagen ? p.imagen.split(/[\\/]/).pop() + (ifMini ? "" : " (no se pudo mostrar la miniatura)") : "Aún no has elegido una imagen. Abajo, las vistas previas usan una imagen de ejemplo.";
-  if (!ifConstruido) {
-    ifConstruido = true;
-    for (const [clave, nombre, desc, g] of ESTILOS) {
-      const l = document.createElement("label"); l.className = "est"; l.dataset.e = clave;
-      l.innerHTML = '<div class="pv pv-' + clave + '"><i class="pv-t"></i><div class="pv-c"></div><i class="pv-s"></i></div><b></b><span class="d"></span><span class="ok">✓</span><input type="checkbox" />';
-      $("b", l).textContent = nombre; $(".d", l).textContent = desc;
-      $("input", l).addEventListener("change", (ev) => { const q = ifp(), s = new Set(q.estilos); if (ev.target.checked) s.add(clave); else s.delete(clave); q.estilos = ESTILOS.map((e) => e[0]).filter((k) => s.has(k)); guardarAuto(); });
-      $(g === "v" ? "#if-est-v" : "#if-est-f").appendChild(l);
-    }
-  }
-  $$(".est", v).forEach((l) => { const on = p.estilos.includes(l.dataset.e); l.classList.toggle("sel", on); $("input", l).checked = on; });
-  $("#if-cuenta").textContent = p.estilos.length ? p.estilos.length + (p.estilos.length === 1 ? " estilo elegido" : " estilos elegidos") : "Ninguno elegido todavía";
-  for (const [id, k] of [["if-titulo", "titulo"], ["if-subtitulo", "subtitulo"]]) if (document.activeElement !== $("#" + id)) $("#" + id).value = p[k];
-  $("#if-formato").value = p.formato; $("#if-duracion").value = String([10, 15, 20, 30].includes(Number(p.duracion)) ? p.duracion : 0); $("#if-idioma").value = p.idioma || "";
-  if (!$("#if-voz").options.length) llenarSelect($("#if-voz"), [["", "Automática (según el idioma del texto)"], ["none", "Sin voz (solo animación)"], ...VOCES, ...PR_VOCES.en, ...PR_VOCES.pt, ...PR_VOCES.de], p.voz || "");
-  $("#if-voz").value = p.voz || "";
-}
-// La imagen se elige con el selector del sistema y se guarda dentro de los ajustes (reducida a 2200 px): no depende de la version del instalador.
-$("#b-if-imagen").addEventListener("click", () => $("#if-archivo").click());
-$("#if-archivo").addEventListener("change", (ev) => {
-  const f = ev.target.files && ev.target.files[0]; ev.target.value = ""; if (!f) return;
-  const msg = (t) => { $("#if-nombre").textContent = t; $("#if-estado").textContent = t.startsWith("⚠") ? t : ""; };
-  const url = URL.createObjectURL(f), im = new Image();
-  im.onerror = () => { URL.revokeObjectURL(url); msg("⚠ No se pudo leer esa imagen. Prueba con un PNG o JPG."); };
-  im.onload = async () => {
-    const k = Math.min(1, 2200 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas");
-    c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
-    const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
-    const p = ifp(); p.imagenB64 = c.toDataURL("image/jpeg", 0.92); p.imagen = f.name; ifMini = c.toDataURL("image/jpeg", 0.6); ifMiniRuta = f.name;
-    $("#if-estado").textContent = ""; await guardarAuto();
-  };
-  im.src = url;
-});
 const ifListos = [];
 function ifVideoListo(ruta) {
   const r = ruta.replace(/\\/g, "/"), nombre = r.split("/").pop(); if (ifListos.includes(r)) return; ifListos.push(r);
@@ -981,32 +931,9 @@ function ifVideoListo(ruta) {
   d.innerHTML = '<video controls loop preload="metadata"></video><div><b></b><a class="boton-a" download>Descargar video</a></div>';
   $("video", d).src = url; $("b", d).textContent = nombre; const a = $("a", d); a.href = url; a.download = nombre;
   const px = nombre.startsWith("animtexto_") ? "at" : nombre.includes("_subtitulado_") ? "sb" : "if";
+  if (!$("#" + px + "-lista")) return;   // Infografías y Subtitulado se quitaron: solo queda Animación de Texto
   $("#" + px + "-lista").prepend(d); $("#" + px + "-resultados").classList.remove("oculto");
 }
-for (const [id, k] of [["if-titulo", "titulo"], ["if-subtitulo", "subtitulo"]]) {
-  $("#" + id).addEventListener("input", (ev) => { ifp()[k] = ev.target.value; });
-  $("#" + id).addEventListener("change", () => guardarAuto());
-}
-$("#if-formato").addEventListener("change", (ev) => { ifp().formato = ev.target.value; guardarAuto(); });
-$("#if-voz").addEventListener("change", (ev) => { ifp().voz = ev.target.value; guardarAuto(); });
-$("#if-idioma").addEventListener("change", (ev) => { ifp().idioma = ev.target.value; guardarAuto(); });
-$("#if-duracion").addEventListener("change", (ev) => { ifp().duracion = Number(ev.target.value); guardarAuto(); });
-$("#b-if-todos").addEventListener("click", () => { ifp().estilos = ESTILOS.map((e) => e[0]); guardarAuto(); });
-$("#b-if-ninguno").addEventListener("click", () => { ifp().estilos = []; guardarAuto(); });
-$("#b-if-generar").addEventListener("click", async () => {
-  const p = ifp(), st = $("#if-estado");
-  if (!p.imagen || !p.imagenB64) { p.imagen = ""; $("#if-nombre").textContent = "⚠ Primero sube la imagen."; }
-  if (!p.imagen) { st.textContent = "⚠ Primero sube la imagen."; return; }
-  if (!p.estilos.length) { st.textContent = "⚠ Elige al menos un estilo de diseño."; return; }
-  st.textContent = "Comprobando que tengas la última versión…";
-  if (!(await exigirUltimaVersion())) { st.textContent = "⚠ Primero hay que actualizar a la última versión."; return; }
-  st.textContent = "Generando " + p.estilos.length + (p.estilos.length === 1 ? " video" : " videos") + "… primero Claude Code lee e interpreta la imagen (unos segundos), luego se genera la voz y se anima cada estilo (alrededor de 1 minuto cada uno)";
-  ajustes.presets.lineaActiva = "infografias"; await guardarAuto();
-  const r = await window.ctv.run({ linea: "infografias", modo: "generar", slugs: [] });
-  if (r && r.ok && !ifListos.length && !$("#if-lista").children.length) { st.textContent = "⚠ Terminó pero no se creó ningún video. Revisa el registro de abajo."; return; }
-  if (r && r.error) { st.textContent = "⚠ " + r.error; return; }
-  st.textContent = r && r.ok ? "✔ Listo. Tus videos aparecen abajo para verlos y descargarlos." : "⚠ No se pudo terminar; revisa el registro de abajo.";
-});
 
 // ---------------------------------------------------------------- Animación de Texto: el texto lo escribe la persona; mismo motor y mismos estilos que Infografías
 const AT0 = { tema: "", narracionSeg: 30, tono: "Cercano", texto: "", estilos: [], titulo: "", subtitulo: "", duracion: 0, idioma: "", voz: "", formato: "reels" };
@@ -1045,7 +972,7 @@ function atGuionListo(texto) {
   const p = atp(); p.texto = String(texto || "").trim(); $("#at-texto").value = p.texto; atCuentaTexto(); guardarAuto();
   $("#at-estado").textContent = "✔ Texto listo. Revísalo, edítalo si quieres, elige los estilos y pulsa «Generar videos».";
 }
-const lineaGuion = (l) => { const m = l.match(/^CTV_GUION (\{.*\})\s*$/); if (!m) return false; try { const tx = JSON.parse(m[1]).texto; if (ajustes && ajustes.presets && ajustes.presets.lineaActiva === "subtitulado") sbGuionListo(tx); else atGuionListo(tx); } catch {} return true; };
+const lineaGuion = (l) => { const m = l.match(/^CTV_GUION (\{.*\})\s*$/); if (!m) return false; try { const tx = JSON.parse(m[1]).texto; atGuionListo(tx); } catch {} return true; };
 $("#b-at-chatgpt").addEventListener("click", async () => {
   const p = atp(), st = $("#at-estado"); p.tema = $("#at-tema").value.trim();
   if (!p.tema) { st.textContent = "⚠ Escribe primero la temática a resolver."; return; }
@@ -1090,221 +1017,15 @@ $("#b-at-generar").addEventListener("click", async () => {
   st.textContent = r && r.ok ? "✔ Listo. Tus videos aparecen abajo para verlos y descargarlos." : "⚠ No se pudo terminar; revisa el registro de abajo.";
 });
 
-// ---------------------------------------------------------------- Subtitulado: narración (propia o de ChatGPT) + videos, texto animado palabra por palabra en el centro (Lato)
-const SB0 = { videos: [], texto: "", tema: "", narracionSeg: 30, tono: "Cercano", idioma: "es", voz: "", fondo: "video", oscuro: 45, sonido: "quitar", tamano: "m", claves: true };
-function sbp() { const p = ajustes.presets.subtitulado || (ajustes.presets.subtitulado = {}); for (const k of Object.keys(SB0)) if (p[k] === undefined) p[k] = Array.isArray(SB0[k]) ? [] : SB0[k]; return p; }
-function sbCuentaTexto() {
-  const t = ($("#sb-texto").value || "").trim(), pal = t ? t.split(/\s+/).length : 0, seg = Math.round(pal / 2.5);
-  $("#sb-cuenta-t").textContent = pal ? pal + " palabras · narración de unos " + (seg >= 60 ? Math.floor(seg / 60) + " min " + (seg % 60) + " s" : seg + " s") : "";
-}
-function pintarSubtitulado() {
-  if (!ajustes || !$("#sb-videos")) return;
-  const p = sbp(), cont = $("#sb-videos"); cont.innerHTML = "";
-  p.videos.forEach((v, i) => {
-    const d = document.createElement("div"); d.className = "sb-video"; d.innerHTML = "<span></span><button type='button'>Quitar</button>";
-    $("span", d).textContent = (i + 1) + ". " + v.split(/[\\/]/).pop(); $("span", d).title = v;
-    $("button", d).addEventListener("click", () => { sbp().videos.splice(i, 1); guardarAuto(); }); cont.appendChild(d);
-  });
-  $("#sb-cuenta-v").textContent = p.fondo === "negro" ? "Con «pantalla negra» no se usan los videos." : p.videos.length ? p.videos.length + (p.videos.length === 1 ? " video" : " videos") : "Ningún video: se creará uno sobre pantalla negra.";
-  for (const [id, k] of [["sb-tema", "tema"], ["sb-texto", "texto"]]) if (document.activeElement !== $("#" + id)) $("#" + id).value = p[k];
-  sbCuentaTexto();
-  $("#sb-nar").value = String([15, 20, 30, 45, 60, 90].includes(Number(p.narracionSeg)) ? p.narracionSeg : 30); $("#sb-tono").value = p.tono || "Cercano"; $("#sb-idioma").value = p.idioma || "es";
-  if (!$("#sb-voz").options.length) llenarSelect($("#sb-voz"), [["", "Automática (según el idioma)"], ...VOCES, ...PR_VOCES.en, ...PR_VOCES.pt, ...PR_VOCES.de], p.voz || "");
-  $("#sb-voz").value = p.voz || ""; $("#sb-fondo").value = p.fondo; $("#sb-sonido").value = p.sonido; $("#sb-tamano").value = p.tamano; $("#sb-claves").checked = p.claves !== false;
-  if (document.activeElement !== $("#sb-oscuro")) $("#sb-oscuro").value = p.oscuro; $("#sb-oscuro-v").textContent = p.oscuro + " %"; $("#sb-c-oscuro").classList.toggle("oculto", p.fondo === "negro");
-  const pv = $("#sb-prev"); pv.classList.toggle("video", p.fondo !== "negro"); pv.classList.toggle("g", p.tamano === "g"); pv.classList.toggle("p", p.tamano === "p");
-  const sp = $$(".sb-txt span", pv); sp[0].className = "sb-s"; sp[1].className = sp[2].className = p.claves !== false ? "sb-b" : "sb-s";
-}
-$("#b-sb-agregar").addEventListener("click", async () => {
-  const r = await window.ctv.pickFile("Elegir un video"); if (!r) return;
-  const p = sbp(); if (!p.videos.includes(r)) p.videos.push(r); await guardarAuto();
-});
-$("#b-sb-quitar-todos").addEventListener("click", () => { sbp().videos = []; guardarAuto(); });
-$("#sb-nar").addEventListener("change", (ev) => { sbp().narracionSeg = Number(ev.target.value); guardarAuto(); });
-for (const [id, k] of [["sb-tono", "tono"], ["sb-idioma", "idioma"], ["sb-voz", "voz"], ["sb-fondo", "fondo"], ["sb-sonido", "sonido"], ["sb-tamano", "tamano"]]) $("#" + id).addEventListener("change", (ev) => { sbp()[k] = ev.target.value; guardarAuto(); });
-$("#sb-claves").addEventListener("change", (ev) => { sbp().claves = ev.target.checked; guardarAuto(); });
-$("#sb-oscuro").addEventListener("input", (ev) => { sbp().oscuro = Number(ev.target.value); $("#sb-oscuro-v").textContent = ev.target.value + " %"; });
-$("#sb-oscuro").addEventListener("change", () => guardarAuto());
-for (const [id, k] of [["sb-tema", "tema"], ["sb-texto", "texto"]]) {
-  $("#" + id).addEventListener("input", (ev) => { sbp()[k] = ev.target.value; if (k === "texto") sbCuentaTexto(); });
-  $("#" + id).addEventListener("change", () => guardarAuto());
-}
-function sbGuionListo(texto) {
-  const p = sbp(); p.texto = String(texto || "").trim(); $("#sb-texto").value = p.texto; sbCuentaTexto(); guardarAuto();
-  $("#sb-estado").textContent = "✔ Texto listo. Revísalo, edítalo si quieres y pulsa «Generar videos subtitulados».";
-}
-$("#b-sb-archivo").addEventListener("click", () => $("#sb-archivo").click());
-$("#sb-archivo").addEventListener("change", async (ev) => {
-  const f = ev.target.files && ev.target.files[0]; ev.target.value = ""; if (!f) return;
-  const txt = (await f.text()).replace(/^\uFEFF/, "").trim(); sbp().texto = txt.slice(0, 6000); $("#sb-estado").textContent = txt.length > 6000 ? "⚠ El archivo es largo: se usarán los primeros 6000 caracteres." : ""; await guardarAuto();
-});
-$("#b-sb-limpiar").addEventListener("click", () => { sbp().texto = ""; $("#sb-texto").value = ""; sbCuentaTexto(); guardarAuto(); });
-$("#b-sb-chatgpt").addEventListener("click", async () => {
-  const p = sbp(), st = $("#sb-estado"); p.tema = $("#sb-tema").value.trim();
-  if (!p.tema) { st.textContent = "⚠ Escribe primero la temática a resolver."; return; }
-  if (!(ajustes.openaiKey || "").trim()) { st.textContent = "⚠ Falta la clave de OpenAI: pégala en Ajustes → Clave de OpenAI (ChatGPT)."; return; }
-  st.textContent = "Comprobando que tengas la última versión…";
-  if (!(await exigirUltimaVersion())) { st.textContent = "⚠ Primero hay que actualizar a la última versión."; return; }
-  st.textContent = "Consultando a ChatGPT… (unos segundos)";
-  ajustes.presets.lineaActiva = "subtitulado"; await guardarAuto();
-  const r = await window.ctv.run({ linea: "infografias", modo: "guion", slugs: [] });
-  if (r && r.error) { st.textContent = "⚠ " + r.error; return; }
-  if (!r || !r.ok) st.textContent = "⚠ No se pudo redactar el texto; revisa el registro de abajo.";
-});
-$("#b-sb-generar").addEventListener("click", async () => {
-  const p = sbp(), st = $("#sb-estado"); p.texto = $("#sb-texto").value;
-  if (p.texto.trim().length < 15) { st.textContent = "⚠ Escribe primero la narración (o pídesela a ChatGPT)."; return; }
-  st.textContent = "Comprobando que tengas la última versión…";
-  if (!(await exigirUltimaVersion())) { st.textContent = "⚠ Primero hay que actualizar a la última versión."; return; }
-  const n = p.fondo === "negro" || !p.videos.length ? 1 : p.videos.length;
-  st.textContent = "Generando " + n + (n === 1 ? " video" : " videos") + "… se genera la voz y se anima el texto (menos de 1 minuto por video, según su duración)";
-  ajustes.presets.lineaActiva = "subtitulado"; await guardarAuto();
-  const antes = $("#sb-lista").children.length;
-  const r = await window.ctv.run({ linea: "infografias", modo: "generar", slugs: [] });
-  if (r && r.ok && $("#sb-lista").children.length === antes) { st.textContent = "⚠ Terminó pero no se creó ningún video. Revisa el registro de abajo."; return; }
-  if (r && r.error) { st.textContent = "⚠ " + r.error; return; }
-  st.textContent = r && r.ok ? "✔ Listo. Tus videos aparecen abajo para verlos y descargarlos." : "⚠ No se pudo terminar; revisa el registro de abajo.";
-});
-
 // ---------------------------------------------------------------- Personalizados: 4 carpetas (sin edición, referencias con su descripción, exportados, temporales) + pedido a Claude Code
+// Personalizados se quitó de la app; Cortar sigue usando su motor (copiar videos, leer carpetas) con estos ayudantes
 function pzp() { const p = ajustes.presets.personalizados || (ajustes.presets.personalizados = {}); if (!p.descripciones) p.descripciones = {}; return p; }
-let pzDatos = null, pzRefRuta = "", pzFirma = ""; const pzSel = new Set(), pzNuevos = new Set();
-function pzContarSel() { const n = pzSel.size; const e = $("#pz-n-sin"); if (e && pzDatos) { const t = pzDatos.sinEdicion.archivos.length; e.textContent = t ? t + (t === 1 ? " video" : " videos") + (n ? " · " + n + " para trabajar" : " · se usarán todos") : "Carpeta vacía"; } }
-const PZ_K = { sin: "sinEdicion", ref: "referencias", exp: "exportados", tmp: "temporales" };
-const pzFirmaActual = () => JSON.stringify([ajustes.dirs.personalizadosSinEdicion, ajustes.dirs.personalizadosReferencias, ajustes.dirs.personalizadosExportados, ajustes.dirs.personalizadosTemporales]);
-function pzSiCambio() { if (ajustes && $("#v-personalizados") && $("#v-personalizados").classList.contains("activa") && pzFirmaActual() !== pzFirma) pzListar(); }   // si se eligió otra carpeta, se vuelve a leer
-async function pzListar() {
-  if (!ajustes) return;
-  pzFirma = pzFirmaActual();
-  ajustes.presets.lineaActiva = "personalizados"; await guardarAuto();
-  let r = await window.ctv.listar("infografias");
-  if (!(r && r.items && r.items.sinEdicion)) { await new Promise((ok) => setTimeout(ok, 1500)); ajustes.presets.lineaActiva = "personalizados"; r = await window.ctv.listar("infografias"); }   // un segundo intento (a veces uv aun esta ocupado)
-  if (r && r.items && r.items.sinEdicion) { pzDatos = r.items; $("#pz-estado").textContent = ""; }
-  else { const m = (r && r.error) || "sin respuesta"; $("#pz-estado").textContent = "⚠ No se pudieron leer las carpetas. Detalle: " + m.slice(-400); escribir("Personalizados · listar falló: " + m); }
-  pintarPersonalizados();
-}
 function urlArchivo(ruta) { return "file:///" + String(ruta).replace(/\\/g, "/").split("/").map((s, i) => (i === 0 && /^[A-Za-z]:$/.test(s) ? s : encodeURIComponent(s))).join("/") + "#t=0.1"; }   // #t=0.1: muestra el primer cuadro como miniatura
-function pintarPersonalizados() {
-  if (!ajustes || !$("#pz-lista-sin")) return;
-  for (const [id, k] of Object.entries(PZ_K)) {
-    const lista = $("#pz-lista-" + id), d = pzDatos && pzDatos[k]; lista.innerHTML = "";
-    if (!d) { $("#pz-n-" + id).textContent = ""; continue; }
-    if (id === "sin") { for (const a of d.archivos) if (a.video && pzNuevos.has(a.nombre)) { pzSel.add(a.nombre); pzNuevos.delete(a.nombre); } for (const n of [...pzSel]) if (!d.archivos.some((a) => a.nombre === n)) pzSel.delete(n); }
-    $("#pz-n-" + id).textContent = d.archivos.length ? d.archivos.length + (d.archivos.length === 1 ? " archivo" : " archivos") : "Carpeta vacía";
-    if (!d.archivos.length) { const v = document.createElement("div"); v.className = "pz-vacio"; v.textContent = "Todavía no hay archivos aquí."; lista.appendChild(v); }
-    for (const a of d.archivos) {
-      const f = document.createElement("div"); f.className = "pz-fila"; f.innerHTML = '<div class="pz-n"><b></b><span class="pz-mb"></span></div>';
-      $("b", f).textContent = a.nombre; $(".pz-mb", f).textContent = a.mb + " MB";
-      if (id === "sin" && a.video) {
-        const lb = document.createElement("label"); lb.className = "pz-elegir"; const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = pzSel.has(a.nombre); f.classList.toggle("sel", cb.checked);
-        cb.addEventListener("change", () => { if (cb.checked) pzSel.add(a.nombre); else pzSel.delete(a.nombre); f.classList.toggle("sel", cb.checked); pzContarSel(); });
-        lb.appendChild(cb); lb.appendChild(document.createTextNode("Trabajar este video")); $(".pz-n", f).appendChild(lb);
-      }
-      if (a.video && d.ruta) { const v = document.createElement("video"); v.className = "pz-prev"; v.controls = true; v.preload = "metadata"; v.src = urlArchivo(d.ruta + "/" + a.nombre); f.insertBefore(v, f.firstChild); }
-      if (id === "ref") {
-        const ta = document.createElement("textarea"); ta.placeholder = "¿Qué te gusta de este video?"; ta.value = pzp().descripciones[a.nombre] !== undefined ? pzp().descripciones[a.nombre] : (a.descripcion || "");
-        if (!ta.value.trim()) { const w = document.createElement("div"); w.className = "pz-falta"; w.textContent = "⚠ Cuéntanos qué te gusta de este video para poder imitarlo."; $(".pz-n", f).appendChild(w); }
-        const b = document.createElement("button"); b.type = "button"; b.textContent = "Guardar descripción";
-        b.addEventListener("click", async () => { pzp().descripciones = { [a.nombre]: ta.value }; const ok = await pzEjecutar("describir"); if (ok) { delete pzp().descripciones[a.nombre]; $("#pz-n-ref").textContent = "✔ Descripción guardada"; await pzListar(); } });
-        $(".pz-n", f).appendChild(ta); f.appendChild(b);
-      }
-      lista.appendChild(f);
-    }
-  }
-}
-async function pzEjecutar(modo) {
-  if (!(await exigirUltimaVersion())) return false;
-  ajustes.presets.lineaActiva = "personalizados"; await guardarAuto();
-  const r = await window.ctv.run({ linea: "infografias", modo, slugs: [] });
-  if (!r || !r.ok) { escribir("⚠ No se pudo completar" + (r && r.error ? ": " + r.error : ". Revisa el registro.")); return false; }
-  return true;
-}
-async function pzAgregar(destino, ruta, descripcion) {
-  const rutas = Array.isArray(ruta) ? ruta : [ruta];
-  pzp().pendiente = { destino, archivos: rutas.map((r) => ({ ruta: r, descripcion: descripcion || "" })) };
-  const ok = await pzEjecutar("agregar"); pzp().pendiente = null; await guardarAuto();
-  if (ok) await pzListar(); return ok;
-}
-// Elegir uno o varios videos (una instalacion antigua devuelve solo una ruta: tambien funciona)
 async function elegirVideos(titulo) { const r = await window.ctv.pickFile(titulo, true); return !r ? [] : Array.isArray(r) ? r : [r]; }
-let pzRefCola = [], pzRefTotal = 0;
-function pzMostrarSiguienteRef() {
-  if (!pzRefCola.length) { pzRefRuta = ""; const v = $("#pz-ref-video"); v.pause(); v.removeAttribute("src"); $("#pz-form-ref").classList.add("oculto"); return; }
-  pzRefRuta = pzRefCola[0]; const n = pzRefTotal - pzRefCola.length + 1;
-  $("#pz-ref-nombre").textContent = pzRefRuta.split(/[\\/]/).pop() + (pzRefTotal > 1 ? "  (" + n + " de " + pzRefTotal + ")" : "");
-  $("#pz-ref-video").src = urlArchivo(pzRefRuta); $("#pz-ref-desc").value = ""; $("#pz-ref-estado").textContent = ""; $("#pz-form-ref").classList.remove("oculto"); $("#pz-ref-desc").focus();
-}
-let pzSinCola = [];
-$("#b-pz-agregar-sin").addEventListener("click", async () => {
-  const r = await elegirVideos("Elegir uno o varios videos para guardar sin editar"); if (!r.length) return;
-  pzSinCola = r.slice(); const cont = $("#pz-prev-sin"); cont.innerHTML = "";
-  for (const ruta of pzSinCola) { const f = document.createElement("div"); f.className = "pz-fila"; f.innerHTML = '<div class="pz-n"><b></b></div>'; $("b", f).textContent = ruta.split(/[\\/]/).pop(); const v = document.createElement("video"); v.className = "pz-prev"; v.controls = true; v.preload = "metadata"; v.src = urlArchivo(ruta); f.insertBefore(v, f.firstChild); cont.appendChild(f); }
-  $("#pz-sin-estado").textContent = pzSinCola.length + (pzSinCola.length === 1 ? " video elegido" : " videos elegidos"); $("#pz-form-sin").classList.remove("oculto");
-});
-$("#b-pz-sin-cancelar").addEventListener("click", () => { pzSinCola = []; $("#pz-prev-sin").innerHTML = ""; $("#pz-form-sin").classList.add("oculto"); });
-$("#b-pz-sin-guardar").addEventListener("click", async () => {
-  if (!pzSinCola.length) return; for (const r of pzSinCola) pzNuevos.add(r.split(/[\\/]/).pop()); $("#pz-sin-estado").textContent = "Copiando…";   // los recien agregados quedan marcados para trabajar
-  const ok = await pzAgregar("sinEdicion", pzSinCola);
-  if (!ok) { $("#pz-sin-estado").textContent = "⚠ No se pudo copiar; revisa el registro."; return; }
-  pzSinCola = []; $("#pz-prev-sin").innerHTML = ""; $("#pz-form-sin").classList.add("oculto");
-});
-$("#b-pz-agregar-ref").addEventListener("click", async () => {
-  const r = await elegirVideos("Elegir uno o varios videos de referencia"); if (!r.length) return;
-  pzRefCola = r.slice(); pzRefTotal = r.length; pzMostrarSiguienteRef();
-});
-$("#b-pz-ref-cancelar").addEventListener("click", () => { pzRefCola.shift(); pzMostrarSiguienteRef(); });
-$("#b-pz-ref-guardar").addEventListener("click", async () => {
-  const desc = $("#pz-ref-desc").value.trim(), st = $("#pz-ref-estado");
-  if (desc.length < 8) { st.textContent = "⚠ Cuéntanos qué te gusta de este video (al menos una frase)."; return; }
-  st.textContent = "Copiando la referencia…"; const ok = await pzAgregar("referencias", pzRefRuta, desc);
-  if (ok) { pzRefCola.shift(); pzMostrarSiguienteRef(); } else st.textContent = "⚠ No se pudo guardar; revisa el registro.";
-});
-$("#b-pz-refrescar").addEventListener("click", () => pzListar());
-$("#b-pz-claude").addEventListener("click", async () => {
-  const pedido = $("#pz-pedido").value.trim(), st = $("#pz-estado");
-  await pzListar(); const D = pzDatos; if (!D) { st.textContent = "⚠ No se pudieron leer las carpetas. Pulsa «Actualizar listas»."; return; }
-  const videos = D.sinEdicion.archivos.filter((a) => a.video), elegidos = videos.filter((a) => pzSel.has(a.nombre)), usar = elegidos.length ? elegidos : videos;
-  if (!usar.length) { st.textContent = "⚠ Primero agrega al menos un video en «Videos sin edición»."; return; }
-  const descr = (a) => (pzp().descripciones[a.nombre] !== undefined ? pzp().descripciones[a.nombre] : a.descripcion) || "";
-  const sinDesc = D.referencias.archivos.filter((a) => a.video && !descr(a).trim());
-  if (sinDesc.length) { st.textContent = "⚠ Cuéntanos qué te gustó de: " + sinDesc.map((a) => a.nombre).join(", ") + " (escríbelo en su tarjeta y pulsa «Guardar descripción»)."; return; }
-  const refs = D.referencias.archivos.map((a) => "- " + a.nombre + ": «" + ((pzp().descripciones[a.nombre] !== undefined ? pzp().descripciones[a.nombre] : a.descripcion) || "(sin descripción)") + "»").join("\n") || "(ninguna todavía)";
-  const sin = usar.map((a) => "- " + a.nombre + " (" + a.mb + " MB)").join("\n") || "(ninguno todavía)";
-  const texto = "EDICIÓN PERSONALIZADA. Lee ./personalizados/CLAUDE.md (reglas y motor HyperFrames) y trabaja con estas carpetas (rutas exactas):\n"
-    + "- Videos sin edición (originales; NO los modifiques): " + D.sinEdicion.ruta + "\n- Referencias: " + D.referencias.ruta + "\n- Exportados (entrega aquí el resultado): " + D.exportados.ruta + "\n- Temporales (tu zona de trabajo): " + D.temporales.ruta + "\n\n"
-    + "VIDEOS SIN EDICIÓN A TRABAJAR (" + usar.length + (elegidos.length ? ", elegidos por la persona" : ", todos los disponibles") + "; edita cada uno por separado):\n" + sin + "\n\nREFERENCIAS Y QUÉ LE GUSTA A LA PERSONA DE CADA UNA (reproduce ese estilo; también está en referencias.json):\n" + refs + "\n\nINDICACIONES:\n" + (pedido || "(sin indicaciones: edita cada video imitando fielmente el estilo de las referencias y lo que la persona dijo que le gusta de cada una; tú decides cortes, subtítulos, tipografía y efectos)")
-    + "\n\nAntes de editar mira cuadros reales de las referencias. Al terminar deja el video en Exportados, revisa cuadros, duración y audio, y cuéntame qué hiciste.";
-  const btn = $("#b-pz-claude"); btn.disabled = true; st.textContent = "Iniciando Claude Code…";
-  const baseExp = new Set(D.exportados.archivos.map((a) => a.nombre));
-  const r = await window.ctv.openClaude({ linea: "personalizados", instruccion: texto });
-  if (!(r && r.ok)) { btn.disabled = false; st.textContent = "⚠ " + ((r && r.error) || "No se pudo abrir Claude Code."); return; }
-  pzVigilar(baseExp, usar.length, btn, st);
-});
-// Tras iniciar: muestra que Claude Code ya esta trabajando y avisa cuando aparece un video nuevo en Exportados
-let pzTimerVig = null, pzOcupado = false;
-function pzVigilar(baseExp, nVideos, btn, st) {
-  clearInterval(pzTimerVig); const t0 = Date.now(); btn.textContent = "Claude Code trabajando…";
-  const fmt = (ms) => { const s = Math.round(ms / 1000); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
-  const pintar = async () => {
-    if (pzOcupado) return; pzOcupado = true; let D = null;   // lectura ligera: no repinta las tarjetas ni reinicia los videos
-    try { const rr = await window.ctv.listar("infografias"); D = rr && rr.items && rr.items.sinEdicion ? rr.items : null; } catch {} finally { pzOcupado = false; }
-    if (!D) return;
-    const nuevos = D.exportados.archivos.filter((a) => !baseExp.has(a.nombre));
-    const tmp = D.temporales.archivos.length;
-    if (nuevos.length) { st.textContent = "✔ Ya hay " + nuevos.length + (nuevos.length === 1 ? " video nuevo" : " videos nuevos") + " en Exportados: " + nuevos.map((a) => a.nombre).join(", ") + (nuevos.length < nVideos ? " (sigue trabajando…)" : ""); }
-    else st.textContent = "▶ Claude Code ya inició (ventana nueva en la barra de tareas) · " + fmt(Date.now() - t0) + " · " + (tmp ? tmp + " archivos de trabajo en Temporales" : "preparando…");
-    if (nuevos.length >= nVideos) { clearInterval(pzTimerVig); btn.disabled = false; btn.textContent = "Editar con Claude Code"; }
-  };
-  st.textContent = "▶ Claude Code ya inició: se abrió una ventana nueva (búscala en la barra de tareas). Aquí verás el avance."; btn.disabled = false;   // se puede lanzar otra edicion cuando quieras
-  pzTimerVig = setInterval(pintar, 10000);
-  setTimeout(() => { clearInterval(pzTimerVig); if (btn.textContent !== "Editar con Claude Code") btn.textContent = "Editar con Claude Code"; }, 40 * 60 * 1000);
-}
-
 $$(".sel-voz").forEach((s) => { for (const [v, n] of VOCES) { const o = document.createElement("option"); o.value = v; o.textContent = n; s.appendChild(o); } });
 async function guardarAuto() {
   ajustes = await window.ctv.saveSettings(ajustes);
   pintarSecciones();
-  pzSiCambio();
   repintarBriefs();   // los botones de rubro, temática, etc. guardan sus listas dentro del objeto de ajustes: al cambiar ese objeto hay que volver a enlazarlos o el conteo se queda pegado
 }
 function repintarBriefs() {
@@ -1339,10 +1060,7 @@ function pintarSecciones() {
   $$(".est-video").forEach((s) => (s.value = estiloVideo()));
   resumenDianchi();
   pintarPrecios();
-  pintarInfografias();
   pintarAnimTexto();
-  pintarSubtitulado();
-  pintarPersonalizados();
   pintarCortar();
   $$(".sel-voz").forEach((s) => (s.value = ajustes.presets.voz));
 }

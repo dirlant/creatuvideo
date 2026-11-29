@@ -17,9 +17,6 @@
     <button class="nav-b" data-v="diegao" title="Negocios" aria-label="Negocios"><span class="ico-t" data-ico="diegao"></span><span class="nav-sub">Negocios</span></button>
     <button class="nav-b" data-v="precios" title="Anuncios Con Precio" aria-label="Anuncios Con Precio"><span class="ico-t" data-ico="precio"></span><span class="nav-sub">Anuncios Con Precio</span></button>
     <button class="nav-b" data-v="animtexto" title="Animación de Texto" aria-label="Animación de Texto"><span class="ico-t" data-ico="animtexto"></span><span class="nav-sub">Animación de Texto</span></button>
-    <button class="nav-b" data-v="subtitulado" title="Subtitulado" aria-label="Subtitulado"><span class="ico-t" data-ico="subtitulado"></span><span class="nav-sub">Subtitulado</span></button>
-    <button class="nav-b" data-v="infografias" title="Infografías Animadas" aria-label="Infografías Animadas"><span class="ico-t" data-ico="infografia"></span><span class="nav-sub">Infografías Animadas</span></button>
-    <button class="nav-b" data-v="personalizados" title="Personalizados" aria-label="Personalizados"><span class="ico-t" data-ico="personalizados"></span><span class="nav-sub">Personalizados</span></button>
     <button class="nav-b" data-v="cortar" title="Cortar y silencios" aria-label="Cortar y silencios"><span class="ico-t" data-ico="cortar"></span><span class="nav-sub">Cortar y silencios</span></button>
     <button class="nav-b" data-v="claude" title="Claude Code" aria-label="Claude Code"><span class="ico-t" data-ico="claude"></span><span class="nav-sub">Claude Code</span></button>
     <button class="nav-b" data-v="ajustes" title="Ajustes" aria-label="Ajustes"><span class="ico-t" data-ico="ajustes"></span><span class="nav-sub">Ajustes</span></button>
@@ -44,9 +41,6 @@
         <button class="tarjeta" data-ir="diegao"><h3><span class="ico-t" data-ico="diegao" role="img" aria-label="Negocios" title="Negocios"></span> <span class="tit">Negocios</span></h3><p>Videos de mentor para dueñas de salón con cortes del evento.</p></button>
         <button class="tarjeta" data-ir="precios"><h3><span class="ico-t" data-ico="precio" role="img" aria-label="Anuncios Con Precio" title="Anuncios Con Precio"></span> <span class="tit">Anuncios Con Precio</span></h3><p>Reel de 15 segundos con voz: título, lo que incluye, precio promocional y CTA.</p></button>
         <button class="tarjeta" data-ir="animtexto"><h3><span class="ico-t" data-ico="animtexto" role="img" aria-label="Animación de Texto" title="Animación de Texto"></span> <span class="tit">Animación de Texto</span></h3><p>Escribe o pega un texto y conviértelo en un video con narración y texto animado, con 22 estilos de diseño.</p></button>
-        <button class="tarjeta" data-ir="subtitulado"><h3><span class="ico-t" data-ico="subtitulado" role="img" aria-label="Subtitulado" title="Subtitulado"></span> <span class="tit">Subtitulado</span></h3><p>Agrega videos y narración (tuya o de ChatGPT): el texto aparece en el centro, palabra por palabra, en tipografía Lato.</p></button>
-        <button class="tarjeta" data-ir="infografias"><h3><span class="ico-t" data-ico="infografia" role="img" aria-label="Infografías Animadas" title="Infografías Animadas"></span> <span class="tit">Infografías Animadas</span></h3><p>Sube una imagen y conviértela en videos animados con 22 estilos de diseño.</p></button>
-        <button class="tarjeta" data-ir="personalizados"><h3><span class="ico-t" data-ico="personalizados" role="img" aria-label="Personalizados" title="Personalizados"></span> <span class="tit">Personalizados</span></h3><p>Ediciones a medida: tus videos sin editar, tus referencias (con lo que te gusta de cada una), lo exportado y los temporales.</p></button>
         <button class="tarjeta" data-ir="cortar"><h3><span class="ico-t" data-ico="cortar" role="img" aria-label="Cortar y silencios" title="Cortar y silencios"></span> <span class="tit">Cortar y silencios</span></h3><p>Corta un video largo, quita silencios y aplica el patrón de interrupción.</p></button>
         <button class="tarjeta" data-ir="claude"><h3><span class="ico-t" data-ico="claude" role="img" aria-label="Claude Code" title="Claude Code"></span> <span class="tit">Claude Code</span></h3><p>Pide un lote nuevo o un cambio de reglas en lenguaje normal.</p></button>
       </div>
@@ -308,48 +302,6 @@
       </div>
     </section>
 
-    <section id="v-personalizados" class="vista">
-      <h1><span class="ico-t" data-ico="personalizados" role="img" aria-label="Personalizados" title="Personalizados"></span> <span class="tit">Personalizados</span></h1>
-      <p class="sub">Tu espacio para <b>ediciones a medida</b>. Guarda tus videos originales, agrega videos de referencia contando qué te gusta de cada uno, y pídele a Claude Code (con el motor HyperFrames) que edite con ese estilo. Todo se organiza en 4 carpetas; puedes dejar las predeterminadas o elegir las tuyas.</p>
-
-      <div class="cfg"><h3>1 · Videos sin edición</h3>
-        <p class="sub">Tus videos originales. La app los copia a esta carpeta y nunca se modifican.</p>
-        <details class="pz-carpeta"><summary>Cambiar la carpeta donde se guarda (opcional)</summary><div id="cfg-personalizados-sin" class="filas"></div></details>
-        <div class="barra"><button class="p fuerte" id="b-pz-agregar-sin">Agregar video…</button><button data-abrir="personalizados/videos-sin-edicion">Abrir carpeta</button><span id="pz-n-sin" class="chico"></span></div>
-        <div id="pz-form-sin" class="pz-stage oculto"><h4>Vista previa de lo que elegiste</h4><div id="pz-prev-sin" class="pz-lista"></div>
-          <div class="barra"><button class="p fuerte" id="b-pz-sin-guardar">Agregar a Videos sin edición</button><button id="b-pz-sin-cancelar">Cancelar</button><span id="pz-sin-estado" class="chico"></span></div></div>
-        <div id="pz-lista-sin" class="pz-lista"></div>
-      </div>
-      <div class="cfg"><h3>2 · Referencias</h3>
-        <p class="sub">Videos que te gustan como modelo. Al agregar cada uno, cuéntanos <b>qué te gusta de ese video en particular</b> (el ritmo, la tipografía, las transiciones, el color, el sonido…): Claude Code lo lee antes de editar.</p>
-        <details class="pz-carpeta"><summary>Cambiar la carpeta donde se guarda (opcional)</summary><div id="cfg-personalizados-ref" class="filas"></div></details>
-        <div class="barra"><button class="p fuerte" id="b-pz-agregar-ref">Agregar referencia…</button><button data-abrir="personalizados/referencias">Abrir carpeta</button><span id="pz-n-ref" class="chico"></span></div>
-        <div id="pz-lista-ref" class="pz-lista"></div>
-      </div>
-      <div id="pz-form-ref" class="cfg oculto"><h3>Nueva referencia: <span id="pz-ref-nombre"></span></h3>
-        <video id="pz-ref-video" class="pz-prev-grande" controls preload="metadata"></video>
-        <label class="et">¿Qué te gusta de este video?</label>
-        <textarea id="pz-ref-desc" rows="4" placeholder="Ej.: Me gusta que las palabras clave aparecen grandes en el centro, los cortes son rápidos cada 2 segundos y la música sube en el momento del giro."></textarea>
-        <div class="barra"><button class="p fuerte" id="b-pz-ref-guardar">Guardar referencia</button><button id="b-pz-ref-cancelar">Cancelar</button><span id="pz-ref-estado" class="chico"></span></div>
-      </div>
-      <div class="cfg"><h3>3 · Exportados</h3>
-        <p class="sub">Aquí se entregan los videos terminados.</p>
-        <details class="pz-carpeta"><summary>Cambiar la carpeta donde se guarda (opcional)</summary><div id="cfg-personalizados-exp" class="filas"></div></details>
-        <div class="barra"><button data-abrir="personalizados/exportados">Abrir carpeta</button><span id="pz-n-exp" class="chico"></span></div>
-        <div id="pz-lista-exp" class="pz-lista"></div>
-      </div>
-      <div class="cfg"><h3>4 · Temporales</h3>
-        <p class="sub">Zona de trabajo de Claude Code (cortes, audios, proyectos intermedios). Puedes borrar su contenido cuando quieras.</p>
-        <details class="pz-carpeta"><summary>Cambiar la carpeta donde se guarda (opcional)</summary><div id="cfg-personalizados-tmp" class="filas"></div></details>
-        <div class="barra"><button data-abrir="personalizados/temporales">Abrir carpeta</button><span id="pz-n-tmp" class="chico"></span></div>
-        <div id="pz-lista-tmp" class="pz-lista"></div>
-      </div>
-      <div class="cfg"><h3>5 · Editar con Claude Code</h3>
-        <p class="sub">Marca arriba los videos que quieres trabajar (si no marcas ninguno, se usan todos). Claude Code recibe las rutas de las 4 carpetas, tus videos y tus referencias con lo que te gusta de cada una; trabaja en Temporales y deja el resultado en Exportados. <b>Las indicaciones son opcionales</b>: si las dejas vacías, edita cada video imitando tus referencias.</p>
-        <textarea id="pz-pedido" rows="4" placeholder="(Opcional) Ej.: Con el video «entrevista.mp4», crea un reel de 30 segundos con subtítulos grandes en el centro y cortes cada 2 segundos, con el estilo de mi referencia."></textarea>
-        <div class="barra"><button class="p fuerte" id="b-pz-claude">Editar con Claude Code</button><button id="b-pz-refrescar">Actualizar listas</button><span id="pz-estado" class="chico"></span></div>
-      </div>
-    </section>
 
     <section id="v-cortar" class="vista">
       <h1><span class="ico-t" data-ico="cortar" role="img" aria-label="Cortar y silencios" title="Cortar y silencios"></span> <span class="tit">Cortar y silencios</span></h1>
@@ -399,66 +351,6 @@
       </div>
     </section>
 
-    <section id="v-subtitulado" class="vista">
-      <h1><span class="ico-t" data-ico="subtitulado" role="img" aria-label="Subtitulado" title="Subtitulado"></span> <span class="tit">Subtitulado</span></h1>
-      <p class="sub">Agrega uno o más videos, escribe la narración o pídesela a ChatGPT, y la app la <b>narra con voz</b> y la escribe <b>en el centro del video, palabra por palabra</b>, con tipografía <b>Lato</b>: frases cortas, las palabras clave en grande y el resto en pequeño, con una animación suave al aparecer.</p>
-
-      <div class="cfg"><h3>1 · Videos</h3>
-        <p class="sub">Cada video se subtitula por separado y sale un video nuevo por cada uno. Si no agregas ninguno (o eliges «pantalla negra»), se crea un video con fondo negro.</p>
-        <div id="sb-videos" class="sb-lista"></div>
-        <div class="barra"><button class="p fuerte" id="b-sb-agregar">Agregar video…</button><button id="b-sb-quitar-todos">Quitar todos</button><span id="sb-cuenta-v" class="chico"></span></div>
-      </div>
-
-      <div class="cfg"><h3>2 · Narración</h3>
-        <p class="sub">Escribe tú el texto, o indica la <b>temática a resolver</b> y la <b>duración de la narración</b> y pídele a <b>ChatGPT</b> que lo redacte (necesita la clave de OpenAI en Ajustes). El texto aparece abajo para que lo revises antes de generar.</p>
-        <div class="grid2">
-          <div><label class="et">Temática a resolver</label><input id="sb-tema" maxlength="160" placeholder="Ej.: Cómo subir los precios sin perder clientas" /></div>
-          <div><label class="et">Duración de la narración</label><select id="sb-nar"><option value="15">15 segundos (≈ 38 palabras)</option><option value="20">20 segundos (≈ 50 palabras)</option><option value="30">30 segundos (≈ 75 palabras)</option><option value="45">45 segundos (≈ 112 palabras)</option><option value="60">60 segundos (≈ 150 palabras)</option><option value="90">90 segundos (≈ 225 palabras)</option></select></div>
-        </div>
-        <div class="grid2">
-          <div><label class="et">Tono</label><select id="sb-tono"><option>Cercano</option><option>Profesional</option><option>Motivador</option><option>Directo</option><option>Divertido</option><option>Inspirador</option></select></div>
-          <div><button class="p fuerte" id="b-sb-chatgpt">Escribir el texto con ChatGPT</button></div>
-        </div>
-        <label class="et">Texto de la narración</label>
-        <textarea id="sb-texto" rows="8" maxlength="6000" placeholder="Ej.: Hace unas semanas tuve la oportunidad de estar en el Lash Record, compartiendo con profesionales de la belleza de distintos países…"></textarea>
-        <div class="barra"><button id="b-sb-archivo">Cargar desde un archivo de texto…</button><button id="b-sb-limpiar">Borrar texto</button><span id="sb-cuenta-t" class="chico"></span></div>
-        <input type="file" id="sb-archivo" accept=".txt,.md,text/plain" hidden />
-      </div>
-
-      <div class="cfg"><h3>3 · Voz y estilo</h3>
-        <div class="sb-estilo">
-          <div class="sb-campos">
-            <label class="et">Voz de la narración</label><select id="sb-voz"></select>
-            <label class="et">Idioma (para ChatGPT y la voz automática)</label><select id="sb-idioma"><option value="es">Español</option><option value="en">English</option><option value="pt">Português</option><option value="de">Deutsch</option></select>
-            <div class="grid2">
-              <div><label class="et">Fondo</label><select id="sb-fondo"><option value="video">Sobre mis videos (oscurecidos)</option><option value="negro">Pantalla negra (sin videos)</option></select></div>
-              <div id="sb-c-oscuro"><label class="et">Oscurecer el video: <b id="sb-oscuro-v"></b></label><input type="range" id="sb-oscuro" min="0" max="80" step="5" /></div>
-            </div>
-            <div class="grid2">
-              <div><label class="et">Sonido original del video</label><select id="sb-sonido"><option value="quitar">Quitarlo (solo la narración)</option><option value="bajo">Dejarlo bajito</option><option value="mantener">Mantenerlo</option></select></div>
-              <div><label class="et">Tamaño del texto</label><select id="sb-tamano"><option value="p">Pequeño</option><option value="m">Normal</option><option value="g">Grande</option></select></div>
-            </div>
-            <label class="opcion" style="margin-top:10px"><div><b>Palabras clave en grande</b><span>La app elige las palabras importantes de cada frase y las muestra más grandes y en negrita (como en el video de referencia).</span></div><input type="checkbox" id="sb-claves" /></label>
-          </div>
-          <div id="sb-prev" class="sb-prev" title="Vista de ejemplo del estilo"><div class="sb-txt"><span class="sb-s">de estar en el</span><span class="sb-b">Lash</span><span class="sb-b">Record,</span></div></div>
-        </div>
-      </div>
-
-      <div class="cfg"><h3>4 · Carpeta de resultados</h3>
-        <div id="cfg-subtitulado-resultados" class="filas"></div>
-      </div>
-
-      <div class="barra">
-        <button class="p fuerte run-pr" id="b-sb-generar">Generar videos subtitulados</button>
-        <button data-abrir="subtitulado/resultado">Abrir resultados</button>
-        <span id="sb-estado" class="chico"></span>
-      </div>
-
-      <div id="sb-resultados" class="cfg oculto"><h3>Videos listos</h3>
-        <p class="sub">Míralos aquí y pulsa «Descargar video» para guardarlos donde quieras. También quedan en la carpeta de resultados.</p>
-        <div id="sb-lista" class="if-lista"></div>
-      </div>
-    </section>
 
     <section id="v-animtexto" class="vista">
       <h1><span class="ico-t" data-ico="animtexto" role="img" aria-label="Animación de Texto" title="Animación de Texto"></span> <span class="tit">Animación de Texto</span></h1>
@@ -519,56 +411,6 @@
       </div>
     </section>
 
-    <section id="v-infografias" class="vista">
-      <h1><span class="ico-t" data-ico="infografia" role="img" aria-label="Infografías Animadas" title="Infografías Animadas"></span> <span class="tit">Infografías Animadas</span></h1>
-      <p class="sub">Sube una imagen con texto (una infografía, un afiche, una lámina). La app <b>lee e interpreta lo que dice</b> —y puede traducirlo— y lo convierte en un <b>video de texto animado</b>: una escena para el título, una por cada punto y un cierre, con el diseño que elijas. Puedes marcar varios estilos: se genera un video por cada uno. <span class="chico">Para leer la imagen usa Claude Code: tiene que estar instalado y con la sesión iniciada (Ajustes → Claude Code).</span></p>
-
-      <div class="cfg"><h3>1 · Imagen</h3>
-        <div class="img-drop">
-          <div id="if-miniatura" class="if-mini"></div>
-          <div class="if-datos"><button class="p fuerte" id="b-if-imagen">Subir imagen…</button><span id="if-nombre" class="chico">Aún no has elegido una imagen.</span></div>
-        </div>
-      </div>
-
-      <div class="cfg"><h3>2 · Textos <span class="chico">(opcionales: si los dejas vacíos se toman de la imagen)</span></h3>
-        <label class="et">Título</label><input id="if-titulo" maxlength="70" placeholder="Ej.: 5 pasos para organizar tu agenda" />
-        <label class="et">Texto de apoyo</label><input id="if-subtitulo" maxlength="90" placeholder="Ej.: Guía rápida para salones de belleza" />
-      </div>
-
-      <div class="cfg"><h3>3 · Idioma, formato y duración</h3>
-        <label class="et">Voz de la narración</label><select id="if-voz"></select>
-        <label class="et">Idioma del texto del video</label><select id="if-idioma"><option value="">El mismo que tiene la imagen</option><option value="es">Español (traducir)</option><option value="en">English (traducir)</option><option value="pt">Português (traducir)</option><option value="de">Deutsch (traducir)</option></select>
-        <div class="grid2">
-          <div><label class="et">Formato del video</label><select id="if-formato"><option value="reels">Reels / Stories / TikTok (9:16)</option><option value="vertical">Publicación vertical (4:5)</option><option value="cuadrado">Cuadrado (1:1)</option></select></div>
-          <div><label class="et">Duración</label><select id="if-duracion"><option value="0">Automática (según el texto)</option><option value="10">10 segundos</option><option value="15">15 segundos</option><option value="20">20 segundos</option><option value="30">30 segundos</option></select></div>
-        </div>
-      </div>
-
-      <div class="cfg"><h3>4 · Estilo de diseño</h3>
-        <p class="sub">Claude Code interpreta cada bloque de tu imagen y decide cómo animarlo (paso, comparación «No digas / Mejor di» con tachado, cifra destacada, lista) y con qué transición. Cada recuadro es una vista de ejemplo del diseño (no usa tu imagen): el texto que la app lea de tu imagen se animará con ese estilo. Marca uno o varios.</p>
-        <div class="barra"><button id="b-if-todos">Elegir todos</button><button id="b-if-ninguno">Quitar todos</button><span id="if-cuenta" class="chico"></span></div>
-        <h4 class="if-grupo">Estilos visuales (estéticos)</h4>
-        <div class="est-grid" id="if-est-v"></div>
-        <h4 class="if-grupo">Corrientes funcionales (sistemas y enfoques)</h4>
-        <div class="est-grid" id="if-est-f"></div>
-      </div>
-
-      <div class="cfg"><h3>5 · Carpeta de resultados</h3>
-        <div id="cfg-infografias-resultados" class="filas"></div>
-      </div>
-
-      <div class="barra">
-        <button class="p fuerte run-pr" id="b-if-generar">Generar videos</button>
-        <button data-abrir="infografias/resultado">Abrir resultados</button>
-        <span id="if-estado" class="chico"></span>
-      </div>
-
-      <div id="if-resultados" class="cfg oculto"><h3>Videos listos</h3>
-        <p class="sub">Míralos aquí y pulsa «Descargar video» para guardarlos donde quieras. También quedan en la carpeta de resultados.</p>
-        <div id="if-lista" class="if-lista"></div>
-      </div>
-      <input type="file" id="if-archivo" accept="image/*" hidden />
-    </section>
 
     <section id="v-claude" class="vista">
       <h1><span class="ico-t" data-ico="claude" role="img" aria-label="Claude Code" title="Claude Code"></span> <span class="tit">Claude Code</span></h1>
