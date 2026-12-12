@@ -525,7 +525,7 @@ function crearVentana() {
   const area = require("electron").screen.getPrimaryDisplay().workAreaSize;
   win = new BrowserWindow({
     icon: path.join(__dirname, "build", "icon.png"), width: Math.min(1280, area.width), height: Math.min(860, area.height), minWidth: 980, minHeight: 640, title: "CreaTuVideo", backgroundColor: "#14111c",
-    webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, nodeIntegration: false, sandbox: false },
+    webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, nodeIntegration: false, sandbox: false, backgroundThrottling: false },   // sin esto, al minimizar la app la grabación compuesta se congela
   });
   win.setMenuBarVisibility(false);
   win.loadFile(path.join(rendererDir(), "index.html"));

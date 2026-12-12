@@ -524,3 +524,11 @@ a { color: #7aa5ff; }
 .gb-item { border: 1px solid var(--borde); border-radius: 10px; padding: 10px 12px; background: #18141f; }
 .gb-arch { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; margin-top: 8px; }
 .gb-a video { width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 8px; margin: 6px 0; }
+.gb-formato { display: grid; grid-template-columns: minmax(220px, 340px) 1fr; gap: 16px; align-items: start; margin-top: 10px; }
+.gb-lienzo-caja { display: flex; justify-content: center; align-items: center; background: #0a0810; border: 1px solid var(--borde); border-radius: 12px; padding: 10px; }
+.gb-lienzo-caja canvas { display: block; max-width: 100%; max-height: 520px; height: auto; border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,.5); }
+.gb-lienzo-caja[data-fmt="vertical"] canvas { width: auto; height: 520px; }
+.gb-lienzo-caja[data-fmt="horizontal"] canvas, .gb-lienzo-caja[data-fmt="cuadrado"] canvas { width: 100%; }
+.gb-formato.ancho { grid-template-columns: 1fr; }
+.gb-formato.ancho .gb-lienzo-caja canvas { max-width: 760px; }
+@media (max-width: 1100px) { .gb-formato { grid-template-columns: 1fr; } }

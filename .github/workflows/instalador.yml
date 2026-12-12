@@ -1,0 +1,47 @@
+# Arma el instalador de Windows en los servidores de GitHub y lo publica como versión (Release).
+# Se lanza a mano: pestaña Actions → «Instalador de Windows» → Run workflow (o: gh workflow run instalador.yml).
+# Toma la versión de package.json. La clave de Pexels viene del secreto CTV_PEXELS (nunca se guarda en el repositorio).
+name: Instalador de Windows
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  instalador:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Dependencias
+        run: npm ci
+
+      - name: Claves incluidas en el instalador
+        shell: bash
+        env:
+          CTV_PEXELS: ${{ secrets.CTV_PEXELS }}
+          CTV_GH_TOKEN: ${{ secrets.CTV_GH_TOKEN }}
+        run: node -e "require('fs').writeFileSync('build/defaults.json', JSON.stringify({ pexelsKey: process.env.CTV_PEXELS || '', githubToken: process.env.CTV_GH_TOKEN || '' }))"
+
+      - name: Compilar
+        run: npx electron-builder --win nsis --publish never
+
+      - name: Publicar la versión
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(node -p "require('./package.json').version")
+          cp "dist/CreaTuVideo Setup $V.exe" "dist/CreaTuVideo-Setup-$V.exe"
+          if gh release view "v$V" >/dev/null 2>&1; then
+            gh release upload "v$V" "dist/CreaTuVideo-Setup-$V.exe" --clobber
+          else
+            gh release create "v$V" "dist/CreaTuVideo-Setup-$V.exe" --target "$GITHUB_SHA" --title "CreaTuVideo $V" --notes-file build/notas.md
+          fi

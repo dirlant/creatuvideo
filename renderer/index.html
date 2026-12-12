@@ -414,7 +414,7 @@
 
     <section id="v-grabacion" class="vista">
       <h1><span class="ico-t" data-ico="grabacion" role="img" aria-label="Grabación" title="Grabación"></span> <span class="tit">Grabación</span></h1>
-      <p class="sub">Elige por separado la cámara y la pantalla (o una ventana) y pulsa «Grabar»: las dos se graban a la vez, cada una en su propio video, empezando en el mismo instante para que después se puedan sincronizar al editar.</p>
+      <p class="sub">Elige la cámara y la pantalla (o una ventana), el formato (vertical para Shorts o horizontal para YouTube) y dónde va cada una, y pulsa «Grabar». Se graba a la vez y sale un video listo para publicar; si quieres, también la cámara y la pantalla por separado.</p>
       <p class="chico gb-aviso oculto" id="gb-viejo">⚠ Para grabar necesitas el instalador nuevo de CreaTuVideo (versión 0.1.2 o más reciente). Pide el enlace con «Compartir enlace de descarga».</p>
       <div class="gb-dos">
         <div class="cfg"><h3>1 · Cámara</h3>
@@ -436,7 +436,32 @@
           <p class="chico" id="gb-pan-estado"></p>
         </div>
       </div>
-      <div class="cfg"><h3>3 · Dónde se guardan</h3>
+      <div class="cfg" id="gb-formato-caja"><h3>3 · Formato y diseño del video</h3>
+        <p class="sub">Elige una configuración lista para cada red y, si quieres, ajústala. La vista previa muestra cómo quedará el video final.</p>
+        <label class="et">Configuraciones básicas</label>
+        <div id="gb-presets" class="chips-multi"></div>
+        <p class="ayuda" id="gb-preset-d"></p>
+        <div class="gb-formato">
+          <div class="gb-lienzo-caja"><canvas id="gb-lienzo" width="1080" height="1920"></canvas></div>
+          <div class="gb-opciones">
+            <div class="grid2">
+              <div><label class="et">Formato</label><select id="gb-fmt"><option value="vertical">Vertical 9:16 · Shorts, Reels, TikTok</option><option value="horizontal">Horizontal 16:9 · YouTube</option><option value="cuadrado">Cuadrado 1:1 · publicación del feed</option></select></div>
+              <div><label class="et">Diseño</label><select id="gb-dis"></select></div>
+              <div class="gb-solo-burbuja"><label class="et">Posición de la cámara</label><select id="gb-pos"><option value="inf-der">Abajo a la derecha</option><option value="inf-izq">Abajo a la izquierda</option><option value="sup-der">Arriba a la derecha</option><option value="sup-izq">Arriba a la izquierda</option></select></div>
+              <div class="gb-solo-burbuja"><label class="et">Forma de la cámara</label><select id="gb-forma"><option value="circulo">Círculo</option><option value="redondeado">Rectángulo redondeado</option></select></div>
+              <div class="gb-solo-burbuja"><label class="et">Tamaño de la cámara: <b id="gb-tam-v"></b></label><input type="range" id="gb-tam" min="18" max="50" step="1" /></div>
+              <div class="gb-solo-division"><label class="et">Espacio para la pantalla: <b id="gb-div-v"></b></label><input type="range" id="gb-div" min="40" max="75" step="1" /></div>
+              <div><label class="et">La pantalla dentro del video</label><select id="gb-ajuste"><option value="contener">Completa (se ve todo, con bordes)</option><option value="llenar">Llenar el espacio (recorta los lados)</option></select></div>
+              <div><label class="et">Cuadros por segundo</label><select id="gb-fps"><option value="30">30 fps (recomendado)</option><option value="60">60 fps (movimientos rápidos, juegos)</option></select></div>
+              <div><label class="et">Calidad</label><select id="gb-calidad"><option value="normal">Normal (archivos más livianos)</option><option value="alta">Alta (recomendada)</option><option value="maxima">Máxima (archivos grandes)</option></select></div>
+              <div><label class="et">Fondo</label><input type="color" id="gb-fondo" /></div>
+            </div>
+            <label class="gb-check"><input type="checkbox" id="gb-espejo" /> Ver la cámara como espejo</label>
+            <label class="gb-check"><input type="checkbox" id="gb-separados" /> Guardar también la cámara y la pantalla por separado (para editarlas después)</label>
+          </div>
+        </div>
+      </div>
+      <div class="cfg"><h3>4 · Dónde se guardan</h3>
         <div class="fila ct-dest"><input readonly id="gb-dest" /><button class="p" id="b-gb-dest" type="button">Elegir carpeta</button><button id="b-gb-dest-abrir" type="button">Abrir</button></div>
         <label class="gb-check"><input type="checkbox" id="gb-mp4" /> Convertir a MP4 al terminar (se abre en cualquier editor; tarda un poco más)</label>
       </div>

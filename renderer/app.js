@@ -796,7 +796,25 @@ $("#b-cortar").addEventListener("click", async () => {
 });
 
 // ---------------------------------------------------------------- Grabación: cámara (con micrófono) y pantalla (o ventana) a la vez, cada una en su propio video
-const GB0 = { cam: "", mic: "", cal: "720", pan: "auto", sonidoPc: false, micEnPan: true, mp4: true };
+const GB0 = { cam: "", mic: "", cal: "720", pan: "auto", sonidoPc: false, micEnPan: true, mp4: true,
+  preset: "short", fmt: "vertical", dis: "pantalla-arriba", pos: "inf-der", forma: "circulo", tam: 30, div: 58, ajuste: "contener", fps: "30", calidad: "alta", fondo: "#0e0c14", espejo: false, separados: true };
+// Configuraciones básicas por red social (se pueden ajustar después)
+const GB_PRESETS = {
+  short: { n: "Short / Reel / TikTok", d: "Vertical 1080×1920 a 30 fps: la pantalla arriba y tú abajo. Lo más usado para explicar algo en Shorts, Reels y TikTok.", fmt: "vertical", dis: "pantalla-arriba", div: 58, ajuste: "contener", fps: "30", calidad: "alta" },
+  tutorialv: { n: "Tutorial vertical", d: "Vertical 1080×1920: la pantalla ocupa todo y tu cámara va en una burbuja. Ideal para mostrar pasos en el celular o la computadora.", fmt: "vertical", dis: "burbuja", pos: "inf-der", forma: "circulo", tam: 36, ajuste: "llenar", fps: "30", calidad: "alta" },
+  camara: { n: "Hablando a cámara", d: "Vertical 1080×1920 solo con tu cámara, para opinar, contar una historia o vender sin pantalla.", fmt: "vertical", dis: "solo-camara", fps: "30", calidad: "alta" },
+  youtube: { n: "Video de YouTube", d: "Horizontal 1920×1080 a 30 fps: la pantalla completa y tu cámara en un círculo abajo a la derecha. El clásico para tutoriales y clases.", fmt: "horizontal", dis: "burbuja", pos: "inf-der", forma: "circulo", tam: 22, ajuste: "contener", fps: "30", calidad: "alta" },
+  lado: { n: "YouTube: reacción o entrevista", d: "Horizontal 1920×1080: la pantalla a la izquierda y tú a la derecha, los dos grandes.", fmt: "horizontal", dis: "lado", div: 66, ajuste: "contener", fps: "30", calidad: "alta" },
+  juego: { n: "Juegos o movimiento rápido", d: "Horizontal 1920×1080 a 60 fps y calidad máxima, con tu cámara en una esquina.", fmt: "horizontal", dis: "burbuja", pos: "sup-der", forma: "redondeado", tam: 24, ajuste: "contener", fps: "60", calidad: "maxima" },
+  feed: { n: "Publicación cuadrada", d: "Cuadrado 1080×1080 para el feed de Instagram o Facebook, con la cámara en burbuja.", fmt: "cuadrado", dis: "burbuja", pos: "inf-der", forma: "circulo", tam: 28, ajuste: "contener", fps: "30", calidad: "alta" },
+};
+const GB_DIS = {
+  vertical: [["pantalla-arriba", "Pantalla arriba y cámara abajo"], ["camara-arriba", "Cámara arriba y pantalla abajo"], ["burbuja", "Pantalla completa con la cámara en burbuja"], ["solo-camara", "Solo cámara"], ["solo-pantalla", "Solo pantalla"]],
+  horizontal: [["burbuja", "Pantalla completa con la cámara en burbuja"], ["lado", "Pantalla y cámara lado a lado"], ["solo-pantalla", "Solo pantalla"], ["solo-camara", "Solo cámara"]],
+  cuadrado: [["burbuja", "Pantalla con la cámara en burbuja"], ["pantalla-arriba", "Pantalla arriba y cámara abajo"], ["solo-pantalla", "Solo pantalla"], ["solo-camara", "Solo cámara"]],
+};
+const GB_TAM = { vertical: [1080, 1920], horizontal: [1920, 1080], cuadrado: [1080, 1080] };
+const GB_BPS = { normal: 5e6, alta: 10e6, maxima: 16e6 };
 function gbp() { const p = ajustes.presets.grabacion || (ajustes.presets.grabacion = {}); for (const k of Object.keys(GB0)) if (p[k] === undefined) p[k] = GB0[k]; return p; }
 const gb = { camStream: null, panStream: null, ctxNivel: null, rafNivel: 0, grabando: false, pausa: false, recs: [], t0: 0, tPausa: 0, acumulado: 0, timer: 0, fuentes: [], listo: false, lista: [] };
 const gbHay = () => !!(window.ctv && window.ctv.grabFuentes);
@@ -863,7 +881,7 @@ async function gbPantalla() {
   if (gb.grabando) return;
   const p = gbp(); gbParar(gb.panStream); gb.panStream = null;
   if (!p.pan) { $("#gb-pan-prev").srcObject = null; $("#gb-pan-estado").textContent = "No se grabará la pantalla."; $$(".gb-fuente").forEach((x) => x.classList.remove("on")); return; }
-  const video = { mandatory: { chromeMediaSource: "desktop", chromeMediaSourceId: p.pan, maxWidth: 1920, maxHeight: 1080, maxFrameRate: 30 } };
+  const video = { mandatory: { chromeMediaSource: "desktop", chromeMediaSourceId: p.pan, maxWidth: 1920, maxHeight: 1080, maxFrameRate: Number(gbp().fps) || 30 } };
   try {
     try { gb.panStream = await navigator.mediaDevices.getUserMedia({ audio: p.sonidoPc ? { mandatory: { chromeMediaSource: "desktop" } } : false, video }); }
     catch (e) { if (!p.sonidoPc) throw e; gb.panStream = await navigator.mediaDevices.getUserMedia({ audio: false, video }); $("#gb-pan-estado").textContent = "⚠ No se pudo tomar el sonido del computador (solo se puede con una pantalla completa, no con una ventana)."; }
@@ -877,15 +895,90 @@ async function gbEntrar() {
   const p = gbp();
   $("#gb-viejo").classList.toggle("oculto", gbHay()); $("#b-gb-grabar").disabled = !gbHay();
   $("#gb-sonido-pc").checked = p.sonidoPc; $("#gb-mic-en-pan").checked = p.micEnPan; $("#gb-mp4").checked = p.mp4; $("#gb-cam-cal").value = p.cal;
-  pintarGbDestino();
+  pintarGbDestino(); construirGbFormato(); pintarGbFormato(); gbBucle();
   if (gb.grabando) return;
   $("#gb-pan-estado").textContent = ""; $("#gb-cam-estado").textContent = "Abriendo la cámara…";
   await gbDispositivos(); gb.listo = true; await guardarAuto();
   await gbCamara(); await gbFuentes();
 }
-function gbSalir() { if (gb.grabando) return; gbParar(gb.camStream); gbParar(gb.panStream); gb.camStream = gb.panStream = null; cancelAnimationFrame(gb.rafNivel); }   // libera la cámara al salir (si no se está grabando)
+function gbSalir() { if (gb.grabando) return; clearInterval(gb.lazo); gbParar(gb.camStream); gbParar(gb.panStream); gb.camStream = gb.panStream = null; cancelAnimationFrame(gb.rafNivel); }   // libera la cámara al salir (si no se está grabando)
 function pintarGbDestino() { if ($("#gb-dest")) $("#gb-dest").value = ajustes.dirs.grabacion || (ajustes.workspace ? ajustes.workspace.replace(/\//g, "\\") + "\\grabaciones" : "(carpeta grabaciones dentro de la carpeta de trabajo)"); }
 
+// ---- Video compuesto: se dibuja cámara + pantalla en un lienzo del formato elegido (lo mismo que se ve en la vista previa es lo que se graba)
+function gbAjustarLienzo() { const p = gbp(), [w, h] = GB_TAM[p.fmt] || GB_TAM.vertical, c = $("#gb-lienzo"); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } c.parentElement.dataset.fmt = p.fmt; }
+const gbListoVideo = (v) => v && v.srcObject && v.readyState >= 2 && v.videoWidth > 0;
+function gbPintarFuente(ctx, v, x, y, w, h, modo, espejo) {
+  const vw = v.videoWidth, vh = v.videoHeight; let sx = 0, sy = 0, sw = vw, sh = vh, dx = x, dy = y, dw = w, dh = h;
+  if (modo === "llenar") { const r = Math.max(w / vw, h / vh); sw = w / r; sh = h / r; sx = (vw - sw) / 2; sy = (vh - sh) / 2; }
+  else { const r = Math.min(w / vw, h / vh); dw = vw * r; dh = vh * r; dx = x + (w - dw) / 2; dy = y + (h - dh) / 2; }
+  ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+  if (espejo) { ctx.translate(dx * 2 + dw, 0); ctx.scale(-1, 1); }
+  ctx.drawImage(v, sx, sy, sw, sh, dx, dy, dw, dh); ctx.restore();
+}
+function gbDibujar() {
+  const c = $("#gb-lienzo"); if (!c) return; const ctx = c.getContext("2d"), p = gbp(), W = c.width, H = c.height;
+  const cam = $("#gb-cam-prev"), pan = $("#gb-pan-prev"), hayCam = gbListoVideo(cam) && gb.camStream && gb.camStream.getVideoTracks().length, hayPan = gbListoVideo(pan);
+  ctx.fillStyle = p.fondo || "#0e0c14"; ctx.fillRect(0, 0, W, H);
+  let dis = p.dis; if (!hayCam && hayPan) dis = "solo-pantalla"; if (!hayPan && hayCam) dis = "solo-camara";
+  if (!hayCam && !hayPan) { ctx.fillStyle = "#a79bbd"; ctx.font = Math.round(W / 22) + "px Roboto, sans-serif"; ctx.textAlign = "center"; ctx.fillText("Elige la cámara o una pantalla", W / 2, H / 2); return; }
+  const div = (Number(p.div) || 58) / 100;
+  if (dis === "solo-camara") gbPintarFuente(ctx, cam, 0, 0, W, H, "llenar", p.espejo);
+  else if (dis === "solo-pantalla") gbPintarFuente(ctx, pan, 0, 0, W, H, p.ajuste, false);
+  else if (dis === "pantalla-arriba" || dis === "camara-arriba") {
+    const hp = Math.round(H * div), arribaPan = dis === "pantalla-arriba";
+    gbPintarFuente(ctx, pan, 0, arribaPan ? 0 : H - hp, W, hp, p.ajuste, false);
+    gbPintarFuente(ctx, cam, 0, arribaPan ? hp : 0, W, H - hp, "llenar", p.espejo);
+  } else if (dis === "lado") {
+    const wp = Math.round(W * div);
+    gbPintarFuente(ctx, pan, 0, 0, wp, H, p.ajuste, false);
+    gbPintarFuente(ctx, cam, wp, 0, W - wp, H, "llenar", p.espejo);
+  } else {   // burbuja
+    gbPintarFuente(ctx, pan, 0, 0, W, H, p.ajuste, false);
+    const t = Math.round(Math.min(W, H) * (Number(p.tam) || 30) / 100 * (p.fmt === "horizontal" ? 1.25 : 1)), m = Math.round(Math.min(W, H) * 0.04);
+    const bw = p.forma === "circulo" ? t : Math.round(t * 16 / 9 > W * 0.6 ? t : t * 4 / 3), bh = t;
+    const x = p.pos.endsWith("izq") ? m : W - bw - m, y = p.pos.startsWith("sup") ? m : H - bh - m - (p.fmt === "vertical" ? Math.round(H * 0.06) : 0);
+    ctx.save(); ctx.beginPath();
+    if (p.forma === "circulo") ctx.arc(x + bw / 2, y + bh / 2, bh / 2, 0, Math.PI * 2); else ctx.roundRect(x, y, bw, bh, Math.round(bh * 0.12));
+    ctx.shadowColor = "rgba(0,0,0,.45)"; ctx.shadowBlur = 24; ctx.fillStyle = "#000"; ctx.fill(); ctx.shadowColor = "transparent"; ctx.clip();
+    gbPintarFuente(ctx, cam, x, y, bw, bh, "llenar", p.espejo); ctx.restore();
+    ctx.save(); ctx.beginPath(); if (p.forma === "circulo") ctx.arc(x + bw / 2, y + bh / 2, bh / 2, 0, Math.PI * 2); else ctx.roundRect(x, y, bw, bh, Math.round(bh * 0.12));
+    ctx.lineWidth = Math.max(4, Math.round(bh * 0.025)); ctx.strokeStyle = "#fff"; ctx.stroke(); ctx.restore();
+  }
+}
+function gbBucle() {   // la vista previa y la grabación compuesta se dibujan aquí (fps elegido; la ventana no se duerme gracias a backgroundThrottling: false)
+  clearInterval(gb.lazo); const fps = Number(gbp().fps) || 30;
+  gb.lazo = setInterval(() => { if (gb.grabando || $("#v-grabacion").classList.contains("activa")) gbDibujar(); }, 1000 / fps);
+}
+function pintarGbFormato() {
+  const p = gbp(); gbAjustarLienzo();
+  $(".gb-formato").classList.toggle("ancho", p.fmt !== "vertical");
+  $$("#gb-presets .chip").forEach((c) => c.classList.toggle("on", c.dataset.v === p.preset));
+  $("#gb-preset-d").textContent = GB_PRESETS[p.preset] ? GB_PRESETS[p.preset].d : "Configuración a tu medida.";
+  $("#gb-fmt").value = p.fmt;
+  const sel = $("#gb-dis"); sel.innerHTML = ""; for (const [v, n] of GB_DIS[p.fmt]) { const o = document.createElement("option"); o.value = v; o.textContent = n; sel.appendChild(o); }
+  if (!GB_DIS[p.fmt].some((d) => d[0] === p.dis)) p.dis = GB_DIS[p.fmt][0][0];
+  sel.value = p.dis; $("#gb-pos").value = p.pos; $("#gb-forma").value = p.forma; $("#gb-tam").value = p.tam; $("#gb-tam-v").textContent = p.tam + " %";
+  $("#gb-div").value = p.div; $("#gb-div-v").textContent = p.div + " %"; $("#gb-ajuste").value = p.ajuste; $("#gb-fps").value = p.fps; $("#gb-calidad").value = p.calidad;
+  $("#gb-fondo").value = p.fondo; $("#gb-espejo").checked = p.espejo; $("#gb-separados").checked = p.separados;
+  $$(".gb-solo-burbuja").forEach((e) => e.classList.toggle("oculto", p.dis !== "burbuja"));
+  $$(".gb-solo-division").forEach((e) => e.classList.toggle("oculto", !["pantalla-arriba", "camara-arriba", "lado"].includes(p.dis)));
+}
+let gbFmtListo = false;
+function construirGbFormato() {
+  if (gbFmtListo) return; gbFmtListo = true;
+  const cont = $("#gb-presets");
+  for (const [k, v] of Object.entries(GB_PRESETS)) { const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.dataset.v = k; b.textContent = v.n; b.title = v.d; b.addEventListener("click", async () => { if (gb.grabando) return; const p = gbp(); const { n, d, ...valores } = GB_PRESETS[k]; Object.assign(p, valores, { preset: k }); pintarGbFormato(); gbBucle(); await guardarAuto(); }); cont.appendChild(b); }
+  const cambia = (id, k, num) => $("#" + id).addEventListener(id === "gb-tam" || id === "gb-div" ? "input" : "change", async (e) => { if (gb.grabando && ["gb-fmt", "gb-fps"].includes(id)) { pintarGbFormato(); return; } const p = gbp(); p[k] = e.target.type === "checkbox" ? e.target.checked : num ? Number(e.target.value) : e.target.value; if (k !== "separados" && k !== "espejo") p.preset = "personalizado"; pintarGbFormato(); if (k === "fps") { gbBucle(); gbPantalla(); } clearTimeout(gb.tGuardar); gb.tGuardar = setTimeout(() => guardarAuto(), 400); });
+  for (const [id, k, num] of [["gb-fmt", "fmt"], ["gb-dis", "dis"], ["gb-pos", "pos"], ["gb-forma", "forma"], ["gb-tam", "tam", 1], ["gb-div", "div", 1], ["gb-ajuste", "ajuste"], ["gb-fps", "fps"], ["gb-calidad", "calidad"], ["gb-fondo", "fondo"], ["gb-espejo", "espejo"], ["gb-separados", "separados"]]) cambia(id, k, num);
+}
+// audio del video: tu micrófono y/o el sonido del computador, mezclados
+function gbAudio(conMic, conPc) {
+  const fuentes = [...(conPc && gb.panStream ? gb.panStream.getAudioTracks() : []), ...(conMic && gb.camStream ? gb.camStream.getAudioTracks() : [])];
+  if (fuentes.length <= 1) return fuentes.map((t) => t.clone());
+  const ctx = new AudioContext(); (gb.ctxs = gb.ctxs || []).push(ctx); const dst = ctx.createMediaStreamDestination();
+  for (const t of fuentes) ctx.createMediaStreamSource(new MediaStream([t])).connect(dst);
+  return dst.stream.getAudioTracks();
+}
 function gbTipo(audioSolo) {
   const c = audioSolo ? ["audio/webm;codecs=opus", "audio/webm"] : ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
   return c.find((m) => MediaRecorder.isTypeSupported(m)) || "";
@@ -906,14 +999,18 @@ async function gbGrabar() {
   const d = new Date(), base = "grabacion_" + d.getFullYear() + "-" + gbDos(d.getMonth() + 1) + "-" + gbDos(d.getDate()) + "_" + gbDos(d.getHours()) + "-" + gbDos(d.getMinutes()) + "-" + gbDos(d.getSeconds());
   try {
     gb.recs = [];
-    if (gb.camStream) gb.recs.push(await gbGrabador(gb.camStream, base + (gb.camStream.getVideoTracks().length ? "_camara.webm" : "_voz.webm"), 6000000, gb.camStream.getVideoTracks().length ? "Cámara" : "Voz"));
-    if (gb.panStream) {
-      // audio del video de pantalla: sonido del computador y/o tu voz, mezclados
-      const fuentes = [...gb.panStream.getAudioTracks(), ...(p.micEnPan && gb.camStream ? gb.camStream.getAudioTracks() : [])];
-      let audio = [];
-      if (fuentes.length === 1) audio = [fuentes[0].clone()];
-      else if (fuentes.length > 1) { gb.ctxMezcla = new AudioContext(); const dst = gb.ctxMezcla.createMediaStreamDestination(); for (const t of fuentes) gb.ctxMezcla.createMediaStreamSource(new MediaStream([t])).connect(dst); audio = dst.stream.getAudioTracks(); }
-      gb.recs.push(await gbGrabador(new MediaStream([...gb.panStream.getVideoTracks(), ...audio]), base + "_pantalla.webm", 8000000, "Pantalla"));
+    const fps = Number(p.fps) || 30, bps = (GB_BPS[p.calidad] || GB_BPS.alta) * (fps > 30 ? 1.5 : 1), hayVideo = (gb.camStream && gb.camStream.getVideoTracks().length) || gb.panStream;
+    // 1) el video listo para publicar, en el formato y diseño elegidos
+    if (hayVideo) {
+      gbAjustarLienzo(); gbDibujar(); gbBucle();
+      const lienzo = $("#gb-lienzo").captureStream(fps);
+      const nombreFmt = { vertical: "_vertical.webm", horizontal: "_horizontal.webm", cuadrado: "_cuadrado.webm" }[p.fmt];
+      gb.recs.push(await gbGrabador(new MediaStream([...lienzo.getVideoTracks(), ...gbAudio(true, true)]), base + nombreFmt, bps, { vertical: "Video vertical", horizontal: "Video horizontal", cuadrado: "Video cuadrado" }[p.fmt]));
+    }
+    // 2) opcional: cámara y pantalla por separado, en su tamaño original (para editar después)
+    if (p.separados || !hayVideo) {
+      if (gb.camStream) gb.recs.push(await gbGrabador(gb.camStream, base + (gb.camStream.getVideoTracks().length ? "_camara.webm" : "_voz.webm"), 6000000, gb.camStream.getVideoTracks().length ? "Cámara (aparte)" : "Voz"));
+      if (gb.panStream) gb.recs.push(await gbGrabador(new MediaStream([...gb.panStream.getVideoTracks(), ...gbAudio(p.micEnPan, true)]), base + "_pantalla.webm", 8000000, "Pantalla (aparte)"));
     }
   } catch (e) { st.textContent = "⚠ No se pudo empezar: " + e.message; $("#b-gb-grabar").disabled = false; return; }
   for (const g of gb.recs) g.rec.start(1000);   // las dos empiezan en el mismo instante
@@ -936,7 +1033,7 @@ async function gbDetener() {
   await Promise.all(gb.recs.map((g) => g.fin));
   const hechos = [];
   for (const g of gb.recs) { await g.cadena.catch(() => {}); const ruta = await window.ctv.grabCerrar(g.id); hechos.push({ etiqueta: g.etiqueta, ruta: ruta || g.ruta, mb: Math.round(g.bytes / 1048576 * 10) / 10 }); }
-  if (gb.ctxMezcla) { gb.ctxMezcla.close().catch(() => {}); gb.ctxMezcla = null; }
+  for (const c of gb.ctxs || []) c.close().catch(() => {}); gb.ctxs = [];
   gb.grabando = false; gb.recs = []; document.body.classList.remove("gb-grabando");
   $("#b-gb-grabar").textContent = "● Grabar"; $("#b-gb-grabar").classList.remove("gb-rojo"); $("#b-gb-grabar").disabled = false;
   $$("#gb-cam, #gb-mic, #gb-cam-cal, #gb-sonido-pc, #gb-mic-en-pan, #b-gb-fuentes, #b-gb-sin-pan").forEach((e) => (e.disabled = false));
