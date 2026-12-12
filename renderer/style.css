@@ -502,3 +502,25 @@ a { color: #7aa5ff; }
 .ct-log-caja { margin: 8px 0 4px; }
 .ct-log-caja summary { cursor: pointer; font-weight: 700; }
 .ct-log { max-height: 220px; overflow: auto; white-space: pre-wrap; font-size: 12px; line-height: 1.45; background: #0e0c14; border: 1px solid var(--borde); border-radius: 8px; padding: 8px 10px; margin-top: 6px; }
+
+/* Grabación: cámara y pantalla a la vez */
+.gb-dos { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 14px; }
+.gb-dos .cfg { margin: 0; }
+.gb-prev { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 10px; object-fit: contain; margin: 8px 0; }
+.gb-nivel { height: 10px; border-radius: 99px; background: #2c2538; overflow: hidden; margin-top: 12px; }
+.gb-nivel i { display: block; height: 100%; width: 0; background: #21B8A6; transition: width .08s linear; }
+.gb-fuentes { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; max-height: 300px; overflow: auto; padding: 2px; }
+.gb-fuente { display: flex; flex-direction: column; gap: 4px; padding: 6px; border-radius: 10px; text-align: left; }
+.gb-fuente.on { border-color: #E4A511; box-shadow: 0 0 0 2px #E4A511; background: #241c14; }
+.gb-mini { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 6px; background: #000 center / contain no-repeat; }
+.gb-fn { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gb-check { display: flex; align-items: center; gap: 8px; margin: 8px 0 2px; font-size: 14px; }
+.gb-control { position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 12px 14px; margin: 14px 0; border-radius: 12px; background: var(--panel); border: 1px solid var(--borde); }
+.gb-tiempo { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.gb-rojo { background: #DF1A1A !important; border-color: #DF1A1A !important; color: #fff !important; }
+.gb-grabando .gb-tiempo { color: #ff5a5a; }
+.gb-grabando .nav-b[data-v="grabacion"] .ico-t { color: #ff5a5a; }
+.gb-lista { display: flex; flex-direction: column; gap: 10px; }
+.gb-item { border: 1px solid var(--borde); border-radius: 10px; padding: 10px 12px; background: #18141f; }
+.gb-arch { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; margin-top: 8px; }
+.gb-a video { width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 8px; margin: 6px 0; }

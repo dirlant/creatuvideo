@@ -8,7 +8,12 @@ contextBridge.exposeInMainWorld("ctv", {
   pickFolder: inv("pick-folder"),
   pickFile: inv("pick-file"),
   pickImage: inv("pick-image"),
-  rutaArchivo: (f) => { try { return webUtils.getPathForFile(f) || ""; } catch { return ""; } },   // ruta real de un archivo arrastrado a la ventana
+  grabFuentes: inv("grab:fuentes"),
+  grabAbrir: inv("grab:abrir"),
+  grabTrozo: inv("grab:trozo"),
+  grabCerrar: inv("grab:cerrar"),
+  grabMp4: inv("grab:mp4"),
+  rutaArchivo:(f) => { try { return webUtils.getPathForFile(f) || ""; } catch { return ""; } },   // ruta real de un archivo arrastrado a la ventana
   imageThumb: inv("image-thumb"),
   checkEnv: inv("env:check"),
   installDep: inv("env:install"),

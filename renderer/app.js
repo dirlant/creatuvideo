@@ -16,7 +16,8 @@ function ir(v) {
   $("#barra-estado").classList.toggle("oculto", v !== "dianchi" && v !== "diegao" && !(gen && !gen.fin));   // el conteo de videos queda fijo al pie, solo en Dianchi y Diegao
   if (v === "ajustes") comprobarEntorno();
   if (v === "cortar") ctListar();
-  if (v === "claude") { actualizarCuenta(); setTimeout(() => $("#txt-claude").focus(), 50); }
+  if (v === "grabacion") gbEntrar(); else gbSalir();
+  if (v === "ajustes") actualizarCuenta();
 }
 $$(".nav-b").forEach((b) => b.addEventListener("click", () => ir(b.dataset.v)));
 $$("[data-ir]").forEach((b) => b.addEventListener("click", () => ir(b.dataset.ir)));
@@ -85,6 +86,7 @@ const ICO = {
   aviso: '<svg viewBox="0 0 24 24"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></svg>',
   dianchi: '<svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="6"/><path d="M12 15v6M9 21h6M9.5 7a3 3 0 0 1 2-1.5"/></svg>',
   inicio: '<svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>',
+  grabacion: '<svg viewBox="0 0 24 24"><rect x="2" y="6" width="13" height="12" rx="2"/><path d="m15 10 6-3v10l-6-3"/><circle cx="8.5" cy="12" r="2.2"/></svg>',
   cortar: '<svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></svg>',
   claude: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/></svg>',
   ajustes: '<svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>',
@@ -469,7 +471,6 @@ $("#b-generar-todo").addEventListener("click", () => generarTodo("dianchi"));
 $("#b-generar-todo-d").addEventListener("click", () => generarTodo("diegao"));
 
 // ---------------------------------------------------------------- Claude Code
-$$(".chip").forEach((c) => c.addEventListener("click", () => { $("#txt-claude").value = c.dataset.p; $("#txt-claude").focus(); }));
 // Para que Claude no repita guiones: al pedir guiones/lotes de Dianchi o Diegao se le entrega la lista de los que YA existen
 async function historialGuiones(linea) {
   if (linea !== "diegao" && linea !== "dianchi") return "";
@@ -484,17 +485,11 @@ async function enviarClaude(linea, texto) {
   if (!texto.trim()) return escribir("Escribe una instrucción primero.");
   if (/guion|lote/i.test(texto) && !/^(Quiero PERSONALIZAR|Modifica el RESULTADO|Quiero un PROMPT NUEVO)/.test(texto.trim())) texto += await historialGuiones(linea);
   const cs = await window.ctv.claudeStatus();
-  if (cs.instalado && !cs.sesion) { ir("claude"); actualizarCuenta(); escribir("⚠ Primero inicia sesión en Claude con tu cuenta (botón «Iniciar sesión» arriba)."); return false; }
+  if (cs.instalado && !cs.sesion) { ir("ajustes"); actualizarCuenta(); escribir("⚠ Primero inicia sesión en Claude con tu cuenta (Ajustes → Cuenta de Claude)."); return false; }
   const r = await window.ctv.openClaude({ linea, instruccion: texto });
   escribir(r.ok ? "Claude Code abierto en una ventana nueva." : "⚠ " + r.error);
   return !!r.ok;
 }
-$("#b-claude").addEventListener("click", () => {
-  const texto = $("#txt-claude").value; if (!texto.trim()) return escribir("Escribe una instrucción primero.");
-  const d = ajustes.dirs, carpetas = [["Carpeta de videos", d.claudeVideos], ["Carpeta de imágenes", d.claudeImagenes], ["Carpeta de salida (deja aquí los videos terminados)", d.claudeSalida]].filter((c) => c[1]);
-  const pre = carpetas.length ? "Carpetas que debes usar en este trabajo:\n" + carpetas.map((c) => "- " + c[0] + ": " + c[1]).join("\n") + "\n\n" : "";
-  enviarClaude($("#sel-linea").value, pre + texto);
-});
 // ---------------------------------------------------------------- Cortar: patrón de interrupción, tipos de plano y efectos cinematográficos
 const CX_RITMOS = [["fijo", "Fijo: siempre cada X segundos"], ["variable", "Variable: entre X−1 y X+1 segundos"], ["acelerado", "Acelerado: empieza en X s y se acorta hacia el final"], ["contenido", "Por contenido: en cada frase o idea (X es el máximo)"]];
 const CX_PLANOS = [["Primer plano", "close-up del rostro"], ["Plano medio", "de la cintura hacia arriba"], ["Plano general", "cuerpo entero o la escena completa"], ["Plano detalle", "manos, objeto o pizarra de cerca"], ["Plano americano", "de las rodillas hacia arriba"], ["Plano de apoyo", "público, entorno o la sala"], ["B-roll", "imágenes o videos de apoyo sobre la voz"]];
@@ -800,6 +795,202 @@ $("#b-cortar").addEventListener("click", async () => {
   $("#ct-proceso-caja").scrollIntoView({ behavior: "smooth", block: "start" });
 });
 
+// ---------------------------------------------------------------- Grabación: cámara (con micrófono) y pantalla (o ventana) a la vez, cada una en su propio video
+const GB0 = { cam: "", mic: "", cal: "720", pan: "auto", sonidoPc: false, micEnPan: true, mp4: true };
+function gbp() { const p = ajustes.presets.grabacion || (ajustes.presets.grabacion = {}); for (const k of Object.keys(GB0)) if (p[k] === undefined) p[k] = GB0[k]; return p; }
+const gb = { camStream: null, panStream: null, ctxNivel: null, rafNivel: 0, grabando: false, pausa: false, recs: [], t0: 0, tPausa: 0, acumulado: 0, timer: 0, fuentes: [], listo: false, lista: [] };
+const gbHay = () => !!(window.ctv && window.ctv.grabFuentes);
+const gbParar = (s) => { if (s) s.getTracks().forEach((t) => t.stop()); };
+const gbDos = (n) => String(n).padStart(2, "0");
+function gbFmt(ms) { const s = Math.floor(ms / 1000); return (s >= 3600 ? Math.floor(s / 3600) + ":" : "") + gbDos(Math.floor(s / 60) % 60) + ":" + gbDos(s % 60); }
+
+async function gbDispositivos() {
+  const p = gbp();
+  // las etiquetas de los dispositivos solo aparecen después de dar permiso una vez
+  try { const s = await navigator.mediaDevices.getUserMedia({ video: true, audio: true }); gbParar(s); } catch { try { const s = await navigator.mediaDevices.getUserMedia({ audio: true }); gbParar(s); } catch {} }
+  const ds = await navigator.mediaDevices.enumerateDevices();
+  const cams = ds.filter((d) => d.kind === "videoinput"), mics = ds.filter((d) => d.kind === "audioinput" && d.deviceId !== "communications");
+  const llenar = (sel, lista, nada, valor) => { sel.innerHTML = ""; for (const [v, n] of [["", nada], ...lista.map((d, i) => [d.deviceId, d.label || "Dispositivo " + (i + 1)])]) { const o = document.createElement("option"); o.value = v; o.textContent = n; sel.appendChild(o); } sel.value = [...sel.options].some((o) => o.value === valor) ? valor : (lista[0] ? lista[0].deviceId : ""); };
+  if (p.cam === "" && !gb.listo && cams[0]) p.cam = cams[0].deviceId;
+  if (p.mic === "" && !gb.listo && mics[0]) p.mic = mics[0].deviceId;
+  llenar($("#gb-cam"), cams, "Sin cámara", p.cam); llenar($("#gb-mic"), mics, "Sin micrófono", p.mic);
+  if (!cams.length) $("#gb-cam-estado").textContent = "No se encontró ninguna cámara. Si tienes una, revisa en Windows: Configuración → Privacidad → Cámara.";
+}
+async function gbCamara() {
+  if (gb.grabando) return;
+  const p = gbp(); gbParar(gb.camStream); gb.camStream = null; cancelAnimationFrame(gb.rafNivel);
+  const h = Number(p.cal) || 720, w = Math.round(h * 16 / 9);
+  if (!p.cam && !p.mic) { $("#gb-cam-prev").srcObject = null; $("#gb-cam-estado").textContent = "No se grabará cámara ni micrófono."; return; }
+  try {
+    gb.camStream = await navigator.mediaDevices.getUserMedia({
+      video: p.cam ? { deviceId: { exact: p.cam }, width: { ideal: w }, height: { ideal: h }, frameRate: { ideal: 30 } } : false,
+      audio: p.mic ? { deviceId: { exact: p.mic }, echoCancellation: true, noiseSuppression: true, autoGainControl: true } : false,
+    });
+    $("#gb-cam-prev").srcObject = gb.camStream;
+    const v = gb.camStream.getVideoTracks()[0], st = v && v.getSettings();
+    $("#gb-cam-estado").textContent = (v ? "Cámara lista" + (st && st.width ? " (" + st.width + "×" + st.height + ")" : "") : "Solo micrófono") + (p.mic ? " · con micrófono" : " · sin micrófono") + ".";
+    gbNivel();
+  } catch (e) { $("#gb-cam-prev").srcObject = null; $("#gb-cam-estado").textContent = "⚠ No se pudo abrir la cámara o el micrófono: " + (e.name === "NotReadableError" ? "otro programa la está usando (Zoom, Teams, la cámara de Windows…). Ciérralo y vuelve a elegirla." : e.name === "NotAllowedError" ? "Windows no da permiso. Revisa Configuración → Privacidad → Cámara / Micrófono." : e.message); }
+}
+function gbNivel() {
+  const a = gb.camStream && gb.camStream.getAudioTracks()[0]; const barra = $("#gb-nivel"); barra.style.width = "0%"; if (!a) return;
+  try {
+    if (!gb.ctxNivel) gb.ctxNivel = new AudioContext();
+    const src = gb.ctxNivel.createMediaStreamSource(new MediaStream([a])), an = gb.ctxNivel.createAnalyser(); an.fftSize = 512; src.connect(an);
+    const buf = new Uint8Array(an.fftSize);
+    const paso = () => { an.getByteTimeDomainData(buf); let m = 0; for (const x of buf) m = Math.max(m, Math.abs(x - 128)); barra.style.width = Math.min(100, m / 128 * 160) + "%"; gb.rafNivel = requestAnimationFrame(paso); };
+    paso();
+  } catch {}
+}
+async function gbFuentes() {
+  if (!gbHay()) return;
+  const cont = $("#gb-fuentes"); cont.innerHTML = '<div class="chico">Buscando pantallas y ventanas…</div>';
+  try { gb.fuentes = await window.ctv.grabFuentes(); } catch (e) { cont.innerHTML = ""; $("#gb-pan-estado").textContent = "⚠ No se pudo leer la lista: " + e.message; return; }
+  const p = gbp(); cont.innerHTML = "";
+  // «auto» (o una ventana que ya se cerró): la primera pantalla. Vacío = la persona eligió no grabar pantalla
+  if (p.pan === "auto" || (p.pan && !gb.fuentes.some((f) => f.id === p.pan))) { const pr = gb.fuentes.find((f) => f.tipo === "pantalla"); p.pan = pr ? pr.id : ""; guardarAuto(); }
+  for (const f of gb.fuentes) {
+    const b = document.createElement("button"); b.type = "button"; b.className = "gb-fuente" + (f.id === p.pan ? " on" : ""); b.title = f.nombre;
+    b.innerHTML = '<span class="gb-mini"></span><span class="gb-fn"></span>';
+    if (f.mini) $(".gb-mini", b).style.backgroundImage = 'url("' + f.mini + '")';
+    $(".gb-fn", b).textContent = (f.tipo === "pantalla" ? "🖥 " : "🗔 ") + f.nombre;
+    b.addEventListener("click", async () => { if (gb.grabando) return; gbp().pan = f.id; await guardarAuto(); $$(".gb-fuente", cont).forEach((x) => x.classList.toggle("on", x === b)); gbPantalla(); });
+    cont.appendChild(b);
+  }
+  gbPantalla();
+}
+async function gbPantalla() {
+  if (gb.grabando) return;
+  const p = gbp(); gbParar(gb.panStream); gb.panStream = null;
+  if (!p.pan) { $("#gb-pan-prev").srcObject = null; $("#gb-pan-estado").textContent = "No se grabará la pantalla."; $$(".gb-fuente").forEach((x) => x.classList.remove("on")); return; }
+  const video = { mandatory: { chromeMediaSource: "desktop", chromeMediaSourceId: p.pan, maxWidth: 1920, maxHeight: 1080, maxFrameRate: 30 } };
+  try {
+    try { gb.panStream = await navigator.mediaDevices.getUserMedia({ audio: p.sonidoPc ? { mandatory: { chromeMediaSource: "desktop" } } : false, video }); }
+    catch (e) { if (!p.sonidoPc) throw e; gb.panStream = await navigator.mediaDevices.getUserMedia({ audio: false, video }); $("#gb-pan-estado").textContent = "⚠ No se pudo tomar el sonido del computador (solo se puede con una pantalla completa, no con una ventana)."; }
+    $("#gb-pan-prev").srcObject = gb.panStream;
+    const f = gb.fuentes.find((x) => x.id === p.pan), st = gb.panStream.getVideoTracks()[0].getSettings();
+    if (!$("#gb-pan-estado").textContent.startsWith("⚠")) $("#gb-pan-estado").textContent = "Lista: " + (f ? f.nombre : "pantalla") + (st.width ? " (" + st.width + "×" + st.height + ")" : "") + (gb.panStream.getAudioTracks().length ? " · con sonido del computador" : "") + ".";
+  } catch (e) { $("#gb-pan-prev").srcObject = null; $("#gb-pan-estado").textContent = "⚠ No se pudo capturar esa pantalla o ventana: " + e.message + ". Prueba con «Actualizar lista»."; }
+}
+async function gbEntrar() {
+  if (!ajustes) return;
+  const p = gbp();
+  $("#gb-viejo").classList.toggle("oculto", gbHay()); $("#b-gb-grabar").disabled = !gbHay();
+  $("#gb-sonido-pc").checked = p.sonidoPc; $("#gb-mic-en-pan").checked = p.micEnPan; $("#gb-mp4").checked = p.mp4; $("#gb-cam-cal").value = p.cal;
+  pintarGbDestino();
+  if (gb.grabando) return;
+  $("#gb-pan-estado").textContent = ""; $("#gb-cam-estado").textContent = "Abriendo la cámara…";
+  await gbDispositivos(); gb.listo = true; await guardarAuto();
+  await gbCamara(); await gbFuentes();
+}
+function gbSalir() { if (gb.grabando) return; gbParar(gb.camStream); gbParar(gb.panStream); gb.camStream = gb.panStream = null; cancelAnimationFrame(gb.rafNivel); }   // libera la cámara al salir (si no se está grabando)
+function pintarGbDestino() { if ($("#gb-dest")) $("#gb-dest").value = ajustes.dirs.grabacion || (ajustes.workspace ? ajustes.workspace.replace(/\//g, "\\") + "\\grabaciones" : "(carpeta grabaciones dentro de la carpeta de trabajo)"); }
+
+function gbTipo(audioSolo) {
+  const c = audioSolo ? ["audio/webm;codecs=opus", "audio/webm"] : ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
+  return c.find((m) => MediaRecorder.isTypeSupported(m)) || "";
+}
+// Prepara un grabador que va guardando por partes (cada segundo) directo al disco
+async function gbGrabador(stream, nombre, bps, etiqueta) {
+  const audioSolo = !stream.getVideoTracks().length, a = await window.ctv.grabAbrir(nombre);
+  const rec = new MediaRecorder(stream, { mimeType: gbTipo(audioSolo), videoBitsPerSecond: bps, audioBitsPerSecond: 160000 });
+  const g = { rec, id: a.id, ruta: a.ruta, etiqueta, cadena: Promise.resolve(), bytes: 0 };
+  rec.ondataavailable = (ev) => { if (!ev.data || !ev.data.size) return; g.bytes += ev.data.size; g.cadena = g.cadena.then(() => ev.data.arrayBuffer()).then((b) => window.ctv.grabTrozo(g.id, b)); };
+  g.fin = new Promise((ok) => { rec.onstop = () => ok(); });
+  return g;
+}
+async function gbGrabar() {
+  const p = gbp(), st = $("#gb-estado");
+  if (!gb.camStream && !gb.panStream) { st.textContent = "⚠ Elige al menos la cámara o una pantalla."; return; }
+  $("#b-gb-grabar").disabled = true; st.textContent = "Preparando…";
+  const d = new Date(), base = "grabacion_" + d.getFullYear() + "-" + gbDos(d.getMonth() + 1) + "-" + gbDos(d.getDate()) + "_" + gbDos(d.getHours()) + "-" + gbDos(d.getMinutes()) + "-" + gbDos(d.getSeconds());
+  try {
+    gb.recs = [];
+    if (gb.camStream) gb.recs.push(await gbGrabador(gb.camStream, base + (gb.camStream.getVideoTracks().length ? "_camara.webm" : "_voz.webm"), 6000000, gb.camStream.getVideoTracks().length ? "Cámara" : "Voz"));
+    if (gb.panStream) {
+      // audio del video de pantalla: sonido del computador y/o tu voz, mezclados
+      const fuentes = [...gb.panStream.getAudioTracks(), ...(p.micEnPan && gb.camStream ? gb.camStream.getAudioTracks() : [])];
+      let audio = [];
+      if (fuentes.length === 1) audio = [fuentes[0].clone()];
+      else if (fuentes.length > 1) { gb.ctxMezcla = new AudioContext(); const dst = gb.ctxMezcla.createMediaStreamDestination(); for (const t of fuentes) gb.ctxMezcla.createMediaStreamSource(new MediaStream([t])).connect(dst); audio = dst.stream.getAudioTracks(); }
+      gb.recs.push(await gbGrabador(new MediaStream([...gb.panStream.getVideoTracks(), ...audio]), base + "_pantalla.webm", 8000000, "Pantalla"));
+    }
+  } catch (e) { st.textContent = "⚠ No se pudo empezar: " + e.message; $("#b-gb-grabar").disabled = false; return; }
+  for (const g of gb.recs) g.rec.start(1000);   // las dos empiezan en el mismo instante
+  gb.grabando = true; gb.pausa = false; gb.t0 = Date.now(); gb.acumulado = 0;
+  document.body.classList.add("gb-grabando");
+  $("#b-gb-grabar").disabled = false; $("#b-gb-grabar").textContent = "■ Detener"; $("#b-gb-grabar").classList.add("gb-rojo"); $("#b-gb-pausa").classList.remove("oculto"); $("#b-gb-pausa").textContent = "❚❚ Pausar";
+  st.textContent = "● Grabando " + gb.recs.map((g) => g.etiqueta.toLowerCase()).join(" y ") + "…";
+  $$("#gb-cam, #gb-mic, #gb-cam-cal, #gb-sonido-pc, #gb-mic-en-pan, #b-gb-fuentes, #b-gb-sin-pan").forEach((e) => (e.disabled = true));
+  clearInterval(gb.timer); gb.timer = setInterval(() => { $("#gb-tiempo").textContent = gbFmt(gb.acumulado + (gb.pausa ? 0 : Date.now() - gb.t0)); }, 250);
+}
+function gbPausar() {
+  if (!gb.grabando) return;
+  if (!gb.pausa) { gb.recs.forEach((g) => g.rec.pause()); gb.acumulado += Date.now() - gb.t0; gb.pausa = true; $("#b-gb-pausa").textContent = "▶ Continuar"; $("#gb-estado").textContent = "❚❚ En pausa"; }
+  else { gb.recs.forEach((g) => g.rec.resume()); gb.t0 = Date.now(); gb.pausa = false; $("#b-gb-pausa").textContent = "❚❚ Pausar"; $("#gb-estado").textContent = "● Grabando…"; }
+}
+async function gbDetener() {
+  const st = $("#gb-estado"), p = gbp(), dur = gb.acumulado + (gb.pausa ? 0 : Date.now() - gb.t0);
+  clearInterval(gb.timer); $("#b-gb-grabar").disabled = true; $("#b-gb-pausa").classList.add("oculto"); st.textContent = "Guardando…";
+  for (const g of gb.recs) if (g.rec.state !== "inactive") g.rec.stop();
+  await Promise.all(gb.recs.map((g) => g.fin));
+  const hechos = [];
+  for (const g of gb.recs) { await g.cadena.catch(() => {}); const ruta = await window.ctv.grabCerrar(g.id); hechos.push({ etiqueta: g.etiqueta, ruta: ruta || g.ruta, mb: Math.round(g.bytes / 1048576 * 10) / 10 }); }
+  if (gb.ctxMezcla) { gb.ctxMezcla.close().catch(() => {}); gb.ctxMezcla = null; }
+  gb.grabando = false; gb.recs = []; document.body.classList.remove("gb-grabando");
+  $("#b-gb-grabar").textContent = "● Grabar"; $("#b-gb-grabar").classList.remove("gb-rojo"); $("#b-gb-grabar").disabled = false;
+  $$("#gb-cam, #gb-mic, #gb-cam-cal, #gb-sonido-pc, #gb-mic-en-pan, #b-gb-fuentes, #b-gb-sin-pan").forEach((e) => (e.disabled = false));
+  const item = { cuando: new Date(), dur, archivos: hechos }; gb.lista.unshift(item); pintarGbLista();
+  if (p.mp4) {
+    for (const [i, h] of hechos.entries()) {
+      st.textContent = "Convirtiendo a MP4 (" + (i + 1) + " de " + hechos.length + ")… puede tardar un poco"; h.convirtiendo = true; pintarGbLista();
+      const r = await window.ctv.grabMp4(h.ruta); h.convirtiendo = false;
+      if (r && r.ok) h.ruta = r.ruta; else h.error = "No se pudo convertir a MP4 (quedó en WebM): " + ((r && r.error) || "");
+      pintarGbLista();
+    }
+  }
+  st.textContent = "✔ Guardado: " + hechos.map((h) => h.etiqueta.toLowerCase()).join(" y ") + " (" + gbFmt(dur) + ").";
+}
+function pintarGbLista() {
+  const cont = $("#gb-lista"); cont.innerHTML = "";
+  if (!gb.lista.length) { cont.innerHTML = '<div class="pz-vacio">Todavía no grabaste nada.</div>'; return; }
+  for (const it of gb.lista) {
+    const c = document.createElement("div"); c.className = "gb-item";
+    const h = document.createElement("div"); h.className = "ct-tanda-h"; h.innerHTML = "<b></b> · <span class='chico'></span>";
+    $("b", h).textContent = it.cuando.toLocaleTimeString(); $(".chico", h).textContent = "duración " + gbFmt(it.dur); c.appendChild(h);
+    const g = document.createElement("div"); g.className = "gb-arch";
+    for (const a of it.archivos) {
+      const w = document.createElement("div"); w.className = "gb-a";
+      const nombre = a.ruta.split(/[\\/]/).pop();
+      w.innerHTML = '<div class="gb-a-t"><b></b> <span class="chico"></span></div>';
+      $("b", w).textContent = a.etiqueta; $(".chico", w).textContent = nombre + (a.mb ? " · " + a.mb + " MB" : "");
+      if (a.convirtiendo) { const x = document.createElement("div"); x.className = "chico"; x.textContent = "Convirtiendo a MP4…"; w.appendChild(x); }
+      else {
+        const v = document.createElement("video"); v.controls = true; v.preload = "metadata"; v.src = urlArchivo(a.ruta); w.appendChild(v);
+        if (a.error) { const x = document.createElement("div"); x.className = "pz-falta"; x.textContent = "⚠ " + a.error.slice(0, 200); w.appendChild(x); }
+        const b = document.createElement("div"); b.className = "barra";
+        const ab = document.createElement("button"); ab.className = "mini"; ab.type = "button"; ab.textContent = "Abrir carpeta"; ab.addEventListener("click", () => window.ctv.openPath(a.ruta.replace(/[\\/][^\\/]+$/, "")));
+        const ct = document.createElement("button"); ct.className = "mini"; ct.type = "button"; ct.textContent = "Enviar a Cortar y silencios"; ct.addEventListener("click", async () => { ir("cortar"); await ctAgregar([a.ruta]); });
+        b.appendChild(ab); b.appendChild(ct); w.appendChild(b);
+      }
+      g.appendChild(w);
+    }
+    c.appendChild(g); cont.appendChild(c);
+  }
+}
+$("#gb-cam").addEventListener("change", async (e) => { gbp().cam = e.target.value; await guardarAuto(); gbCamara(); });
+$("#gb-mic").addEventListener("change", async (e) => { gbp().mic = e.target.value; await guardarAuto(); gbCamara(); });
+$("#gb-cam-cal").addEventListener("change", async (e) => { gbp().cal = e.target.value; await guardarAuto(); gbCamara(); });
+$("#gb-sonido-pc").addEventListener("change", async (e) => { gbp().sonidoPc = e.target.checked; await guardarAuto(); gbPantalla(); });
+$("#gb-mic-en-pan").addEventListener("change", async (e) => { gbp().micEnPan = e.target.checked; await guardarAuto(); });
+$("#gb-mp4").addEventListener("change", async (e) => { gbp().mp4 = e.target.checked; await guardarAuto(); });
+$("#b-gb-fuentes").addEventListener("click", () => gbFuentes());
+$("#b-gb-sin-pan").addEventListener("click", async () => { gbp().pan = ""; await guardarAuto(); gbPantalla(); });
+$("#b-gb-grabar").addEventListener("click", () => (gb.grabando ? gbDetener() : gbGrabar()));
+$("#b-gb-pausa").addEventListener("click", gbPausar);
+$("#b-gb-dest").addEventListener("click", async () => { const p = await window.ctv.pickFolder("Carpeta para las grabaciones"); if (!p) return; ajustes.dirs.grabacion = p; await guardarAuto(); pintarGbDestino(); });
+$("#b-gb-dest-abrir").addEventListener("click", () => window.ctv.openPath(ajustes.dirs.grabacion || "grabaciones"));
+
 // ---------------------------------------------------------------- ajustes
 // Las carpetas y opciones se eligen en la misma pantalla de cada tipo de edicion y se guardan solas.
 const NOMBRES_DIRS = {
@@ -820,7 +1011,6 @@ const SECCIONES = {
   "precios-imagenes": ["preciosImagenes"],
   "precios-resultados": ["preciosResultado"],
   "animtexto-resultados": ["animtextoResultado"],
-  claude: ["claudeVideos", "claudeImagenes", "claudeSalida"],
   cortar: ["cortarEntrada", "cortarResultado"],
 };
 const VOCES = [["es-MX-JorgeNeural", "Jorge (México, hombre)"], ["es-MX-DaliaNeural", "Dalia (México, mujer)"], ["es-CO-GonzaloNeural", "Gonzalo (Colombia, hombre)"], ["es-CO-SalomeNeural", "Salomé (Colombia, mujer)"], ["es-ES-AlvaroNeural", "Álvaro (España, hombre)"]];
@@ -1158,7 +1348,7 @@ async function actualizarCuenta() {
 let esperandoLogin = null;
 let urlLogin = "";
 async function iniciarSesion() {
-  ir("claude");
+  ir("ajustes");
   const r = await window.ctv.claudeLogin();
   if (!r.ok) return escribir("⚠ " + r.error);
   escribir("Iniciando sesión de Claude… se abrirá el navegador; si no, usa el enlace que aparece en esta pantalla.");

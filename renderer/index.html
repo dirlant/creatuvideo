@@ -18,7 +18,7 @@
     <button class="nav-b" data-v="precios" title="Anuncios Con Precio" aria-label="Anuncios Con Precio"><span class="ico-t" data-ico="precio"></span><span class="nav-sub">Anuncios Con Precio</span></button>
     <button class="nav-b" data-v="animtexto" title="Animación de Texto" aria-label="Animación de Texto"><span class="ico-t" data-ico="animtexto"></span><span class="nav-sub">Animación de Texto</span></button>
     <button class="nav-b" data-v="cortar" title="Cortar y silencios" aria-label="Cortar y silencios"><span class="ico-t" data-ico="cortar"></span><span class="nav-sub">Cortar y silencios</span></button>
-    <button class="nav-b" data-v="claude" title="Claude Code" aria-label="Claude Code"><span class="ico-t" data-ico="claude"></span><span class="nav-sub">Claude Code</span></button>
+    <button class="nav-b" data-v="grabacion" title="Grabación" aria-label="Grabación"><span class="ico-t" data-ico="grabacion"></span><span class="nav-sub">Grabación</span></button>
     <button class="nav-b" data-v="ajustes" title="Ajustes" aria-label="Ajustes"><span class="ico-t" data-ico="ajustes"></span><span class="nav-sub">Ajustes</span></button>
     </div>
     <div class="nav-pie">
@@ -42,7 +42,7 @@
         <button class="tarjeta" data-ir="precios"><h3><span class="ico-t" data-ico="precio" role="img" aria-label="Anuncios Con Precio" title="Anuncios Con Precio"></span> <span class="tit">Anuncios Con Precio</span></h3><p>Reel de 15 segundos con voz: título, lo que incluye, precio promocional y CTA.</p></button>
         <button class="tarjeta" data-ir="animtexto"><h3><span class="ico-t" data-ico="animtexto" role="img" aria-label="Animación de Texto" title="Animación de Texto"></span> <span class="tit">Animación de Texto</span></h3><p>Escribe o pega un texto y conviértelo en un video con narración y texto animado, con 22 estilos de diseño.</p></button>
         <button class="tarjeta" data-ir="cortar"><h3><span class="ico-t" data-ico="cortar" role="img" aria-label="Cortar y silencios" title="Cortar y silencios"></span> <span class="tit">Cortar y silencios</span></h3><p>Corta un video largo, quita silencios y aplica el patrón de interrupción.</p></button>
-        <button class="tarjeta" data-ir="claude"><h3><span class="ico-t" data-ico="claude" role="img" aria-label="Claude Code" title="Claude Code"></span> <span class="tit">Claude Code</span></h3><p>Pide un lote nuevo o un cambio de reglas en lenguaje normal.</p></button>
+        <button class="tarjeta" data-ir="grabacion"><h3><span class="ico-t" data-ico="grabacion" role="img" aria-label="Grabación" title="Grabación"></span> <span class="tit">Grabación</span></h3><p>Graba a la vez tu cámara y tu pantalla, cada una en su propio video.</p></button>
       </div>
       <h2>Estado</h2>
       <div id="estado-entorno" class="lista-estado"></div>
@@ -412,9 +412,48 @@
     </section>
 
 
-    <section id="v-claude" class="vista">
-      <h1><span class="ico-t" data-ico="claude" role="img" aria-label="Claude Code" title="Claude Code"></span> <span class="tit">Claude Code</span></h1>
-      <p class="sub">Escribe lo que quieres (un lote nuevo, un cambio de estilo, una regla nueva). Se abre Claude Code en la carpeta de trabajo, ya con las reglas de la línea elegida.</p>
+    <section id="v-grabacion" class="vista">
+      <h1><span class="ico-t" data-ico="grabacion" role="img" aria-label="Grabación" title="Grabación"></span> <span class="tit">Grabación</span></h1>
+      <p class="sub">Elige por separado la cámara y la pantalla (o una ventana) y pulsa «Grabar»: las dos se graban a la vez, cada una en su propio video, empezando en el mismo instante para que después se puedan sincronizar al editar.</p>
+      <p class="chico gb-aviso oculto" id="gb-viejo">⚠ Para grabar necesitas el instalador nuevo de CreaTuVideo (versión 0.1.2 o más reciente). Pide el enlace con «Compartir enlace de descarga».</p>
+      <div class="gb-dos">
+        <div class="cfg"><h3>1 · Cámara</h3>
+          <video id="gb-cam-prev" class="gb-prev" autoplay muted playsinline></video>
+          <div class="grid2">
+            <div><label class="et">Cámara</label><select id="gb-cam"></select></div>
+            <div><label class="et">Calidad de la cámara</label><select id="gb-cam-cal"><option value="720">HD 720p</option><option value="1080">Full HD 1080p</option></select></div>
+            <div><label class="et">Micrófono</label><select id="gb-mic"></select></div>
+            <div><label class="et">Nivel del micrófono</label><div class="gb-nivel"><i id="gb-nivel"></i></div></div>
+          </div>
+          <p class="chico" id="gb-cam-estado"></p>
+        </div>
+        <div class="cfg"><h3>2 · Pantalla</h3>
+          <video id="gb-pan-prev" class="gb-prev" autoplay muted playsinline></video>
+          <div class="barra" style="margin:6px 0"><button class="mini" id="b-gb-fuentes" type="button">Actualizar lista</button><button class="mini" id="b-gb-sin-pan" type="button">No grabar pantalla</button></div>
+          <div id="gb-fuentes" class="gb-fuentes"></div>
+          <label class="gb-check"><input type="checkbox" id="gb-sonido-pc" /> Grabar también el sonido del computador</label>
+          <label class="gb-check"><input type="checkbox" id="gb-mic-en-pan" /> Incluir mi voz (micrófono) también en el video de pantalla</label>
+          <p class="chico" id="gb-pan-estado"></p>
+        </div>
+      </div>
+      <div class="cfg"><h3>3 · Dónde se guardan</h3>
+        <div class="fila ct-dest"><input readonly id="gb-dest" /><button class="p" id="b-gb-dest" type="button">Elegir carpeta</button><button id="b-gb-dest-abrir" type="button">Abrir</button></div>
+        <label class="gb-check"><input type="checkbox" id="gb-mp4" /> Convertir a MP4 al terminar (se abre en cualquier editor; tarda un poco más)</label>
+      </div>
+      <div class="gb-control">
+        <button class="p fuerte" id="b-gb-grabar" type="button">● Grabar</button>
+        <button id="b-gb-pausa" type="button" class="oculto">❚❚ Pausar</button>
+        <span class="gb-tiempo" id="gb-tiempo">00:00</span>
+        <span class="chico" id="gb-estado"></span>
+      </div>
+      <div class="cfg"><h3>Grabaciones <span class="chico">de esta sesión</span></h3>
+        <div id="gb-lista" class="gb-lista"><div class="pz-vacio">Todavía no grabaste nada.</div></div>
+      </div>
+    </section>
+
+
+    <section id="v-ajustes" class="vista">
+      <h1><span class="ico-t" data-ico="ajustes" role="img" aria-label="Ajustes" title="Ajustes"></span> <span class="tit">Ajustes</span></h1>
       <div class="cfg"><h3>Cuenta de Claude</h3>
         <div class="fila"><span id="txt-cuenta" class="cuenta">Comprobando…</span>
           <button class="p fuerte oculto" id="b-login">Iniciar sesión</button>
@@ -428,31 +467,6 @@
         </div>
         <p class="chico">Cada persona usa su propia cuenta de Claude. El inicio de sesión se hace en el navegador, la app nunca ve tu contraseña.</p>
       </div>
-      <label class="et">Línea</label>
-      <select id="sel-linea">
-        <option value="dianchi">Dianchi</option>
-        <option value="diegao">Diegao</option>
-        <option value="por-cortar">Cortar y silencios</option>
-        <option value="ads">Ads</option>
-        <option value="general">General</option>
-      </select>
-      <div class="chips">
-        <button class="chip" data-p="Crea un lote nuevo de 8 videos para Dianchi con rubros que no estén en prompt/rubros_hechos.md, siguiendo prompt/AJUSTES.md. Agrégalos a scripts/dianchi_lote.py y avísame cuando estén listos para verificar.">Nuevo lote Dianchi</button>
-        <button class="chip" data-p="Crea 6 videos nuevos de Diegao sobre dolores de dueñas de salón que no existan en scripts/diegao_lote.py, con objeción, 3 pasos y CTA Sígueme.">Nuevos videos Diegao</button>
-        <button class="chip" data-p="Actualiza las animaciones con efectos de tendencia en scripts/generar_dianchi.py y scripts/hf_collage.py, sin romper los videos existentes.">Nuevos efectos</button>
-      </div>
-      <div class="cfg"><h3>Carpetas para este trabajo</h3>
-        <p class="sub">Elige dónde están tus videos e imágenes y dónde quieres el resultado. Claude Code las recibe con tu instrucción.</p>
-        <div id="cfg-claude" class="filas"></div>
-      </div>
-      <label class="et" for="txt-claude">Cuéntale a Claude Code qué quieres crear</label>
-      <textarea id="txt-claude" class="escribir" rows="12" placeholder="Empieza a escribir aquí: describe el video o el cambio que necesitas, para quién es, el estilo, los textos… Claude Code te hará las preguntas que falten."></textarea>
-      <div class="barra"><button class="p fuerte" id="b-claude">Enviar a Claude Code</button></div>
-      <p class="chico">Claude Code debe estar instalado y con sesión iniciada (Ajustes → Comprobar entorno). Se abre en una ventana aparte, donde apruebas lo que hace.</p>
-    </section>
-
-    <section id="v-ajustes" class="vista">
-      <h1><span class="ico-t" data-ico="ajustes" role="img" aria-label="Ajustes" title="Ajustes"></span> <span class="tit">Ajustes</span></h1>
       <h2>Carpeta de trabajo</h2>
       <p class="chico">Donde la app guarda los scripts y los archivos temporales. Las carpetas de resultados, imágenes y videos se eligen en cada sección (Dianchi, Diegao, Cortar).</p>
       <div class="fila">

@@ -2,7 +2,7 @@
 // - Muestra el panel (renderer/), guarda la configuracion y prepara la "carpeta de trabajo" con el motor (engine/).
 // - Ejecuta los scripts del motor con uv/ffmpeg y reenvia el registro a la interfaz.
 // - Se actualiza desde el repositorio de GitHub (engine/ y renderer/ se descargan a una carpeta "overlay").
-const { app, BrowserWindow, ipcMain, dialog, shell, clipboard, nativeImage } = require("electron");
+const { app, BrowserWindow, ipcMain, dialog, shell, clipboard, nativeImage, desktopCapturer } = require("electron");
 const path = require("path");
 const fs = require("fs");
 const os = require("os");
@@ -495,6 +495,30 @@ async function aplicarActualizacion() {
 }
 ipcMain.handle("update:check", () => comprobarActualizacion());
 ipcMain.handle("update:apply", () => aplicarActualizacion());
+
+// ------------------------------------------------------------------ Grabación: cámara y pantalla a la vez, cada una en su archivo
+// Pantallas y ventanas que se pueden grabar (con miniatura para elegir)
+ipcMain.handle("grab:fuentes", async () => {
+  const s = await desktopCapturer.getSources({ types: ["screen", "window"], thumbnailSize: { width: 320, height: 180 }, fetchWindowIcons: false });
+  return s.filter((x) => x.name !== "CreaTuVideo").map((x) => ({ id: x.id, nombre: x.name, tipo: x.id.startsWith("screen") ? "pantalla" : "ventana", mini: x.thumbnail.isEmpty() ? "" : x.thumbnail.toDataURL() }));
+});
+const grabArchivos = new Map();   // id -> { fd, ruta }
+function carpetaGrabacion() { const s = getSettings(); const d = (s.dirs && s.dirs.grabacion) || path.join(s.workspace, "grabaciones"); fs.mkdirSync(d, { recursive: true }); return d; }
+ipcMain.handle("grab:abrir", (_e, nombre) => {
+  const limpio = String(nombre || "grabacion.webm").replace(/[<>:"/\\|?*]/g, "_");
+  const ruta = path.join(carpetaGrabacion(), limpio); const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  grabArchivos.set(id, { fd: fs.openSync(ruta, "w"), ruta }); return { id, ruta };
+});
+ipcMain.handle("grab:trozo", (_e, id, datos) => { const a = grabArchivos.get(id); if (!a) return false; fs.writeSync(a.fd, Buffer.from(datos)); return true; });   // se escribe por partes: una grabación larga no llena la memoria
+ipcMain.handle("grab:cerrar", (_e, id) => { const a = grabArchivos.get(id); if (!a) return null; fs.closeSync(a.fd); grabArchivos.delete(id); return a.ruta; });
+// WebM -> MP4 (H.264 + AAC) para que se abra en cualquier editor; si sale bien se borra el .webm
+ipcMain.handle("grab:mp4", async (_e, ruta) => {
+  const ff = findFfmpeg(); if (!ff || !fs.existsSync(ruta)) return { ok: false, error: !ff ? "Falta FFmpeg (Ajustes > Comprobar entorno)." : "No existe " + ruta };
+  const sal = ruta.replace(/\.webm$/i, "") + ".mp4";
+  const r = await capturar(ff, ["-y", "-hide_banner", "-loglevel", "error", "-i", ruta, "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-r", "30", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", sal], {});
+  if (r.code === 0 && fs.existsSync(sal) && fs.statSync(sal).size > 0) { try { fs.unlinkSync(ruta); } catch {} return { ok: true, ruta: sal }; }
+  return { ok: false, error: (r.err || "").slice(-300) || "ffmpeg no generó el archivo", ruta };
+});
 
 // ------------------------------------------------------------------ ventana
 function crearVentana() {
