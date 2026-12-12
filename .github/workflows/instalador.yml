@@ -28,7 +28,8 @@ jobs:
         env:
           CTV_PEXELS: ${{ secrets.CTV_PEXELS }}
           CTV_GH_TOKEN: ${{ secrets.CTV_GH_TOKEN }}
-        run: node -e "require('fs').writeFileSync('build/defaults.json', JSON.stringify({ pexelsKey: process.env.CTV_PEXELS || '', githubToken: process.env.CTV_GH_TOKEN || '' }))"
+        run: |
+          node -e "require('fs').writeFileSync('build/defaults.json', JSON.stringify({ pexelsKey: process.env.CTV_PEXELS || '', githubToken: process.env.CTV_GH_TOKEN || '' }))"
 
       - name: Compilar
         run: npx electron-builder --win nsis --publish never
